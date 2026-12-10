@@ -338,7 +338,6 @@ export default function Dashboard({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    ...(Platform.OS === 'web' ? { height: '100vh', overflowY: 'auto' } : {}),
     backgroundColor: colors.background,
   },
   header: {

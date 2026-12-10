@@ -23,7 +23,7 @@ export default function App() {
   }, []);
 
   return (
-    <View style={{ flex: 1, minHeight: Platform.OS === 'web' ? '100vh' : '100%', height: Platform.OS === 'web' ? '100vh' : '100%', overflow: Platform.OS === 'web' ? 'auto' : 'visible' }}>
+    <View style={{ flex: 1, minHeight: Platform.OS === 'web' ? '100vh' : '100%', backgroundColor: '#FFF9F5' }}>
     <NavigationContainer>
       <Stack.Navigator initialRouteName="Dashboard">
         <Stack.Screen 

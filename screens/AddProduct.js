@@ -242,6 +242,18 @@ export default function AddProduct({ navigation }) {
 
         {showOnWebsite && (
           <View style={{ marginTop: 10 }}>
+            <TouchableOpacity
+              style={styles.autofillBtn}
+              onPress={() => {
+                if (size) setSizes(size);
+                if (color) setColors(color);
+                if (sellingPrice) setMrp(String(sellingPrice));
+                if (baseName && !description) setDescription(baseName.trim());
+              }}
+            >
+              <Text style={styles.autofillBtnText}>↘ Auto-fill website fields from product details</Text>
+            </TouchableOpacity>
+
             <Text style={styles.label}>Category (for website) *</Text>
             <TextInput
               style={styles.input}
@@ -458,6 +470,20 @@ const styles = StyleSheet.create({
     color: colors.sakura,
     fontWeight: '700',
     fontSize: 14,
+  },
+  autofillBtn: {
+    backgroundColor: '#FFF4F7',
+    borderWidth: 1,
+    borderColor: '#F0C9D6',
+    borderRadius: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    marginBottom: 6,
+  },
+  autofillBtnText: {
+    color: colors.sakura,
+    fontWeight: '700',
+    fontSize: 13,
   },
   imagesWrap: {
     flexDirection: 'row',
