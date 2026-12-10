@@ -86,7 +86,7 @@ export const storage = {
 
     const { data, error } = await runWithSchemaFallback(async (strip) => {
       const body = strip ? stripWebsiteFields(payload) : payload;
-      return await supabase.from('products').insert(body).select().single();
+      return await supabase.from('stock_products').insert(body).select().single();
     });
 
     if (error) throw error;
@@ -95,7 +95,7 @@ export const storage = {
 
   getAllProducts: async () => {
     const { data, error } = await supabase
-      .from('products')
+      .from('stock_products')
       .select('*')
       .order('base_name', { ascending: true });
 
@@ -105,7 +105,7 @@ export const storage = {
 
   getProductsWithStock: async () => {
     const { data, error } = await supabase
-      .from('products')
+      .from('stock_products')
       .select('*')
       .gt('current_stock', 0)
       .order('base_name', { ascending: true });
@@ -116,7 +116,7 @@ export const storage = {
 
   getProduct: async (id) => {
     const { data, error } = await supabase
-      .from('products')
+      .from('stock_products')
       .select('*')
       .eq('id', id)
       .single();
@@ -149,7 +149,7 @@ export const storage = {
 
     const { data, error } = await runWithSchemaFallback(async (strip) => {
       const body = strip ? stripWebsiteFields(updates) : updates;
-      return await supabase.from('products').update(body).eq('id', id).select().single();
+      return await supabase.from('stock_products').update(body).eq('id', id).select().single();
     });
 
     if (error) throw error;
@@ -158,7 +158,7 @@ export const storage = {
 
   deductStock: async (productId, quantity) => {
     const { data: product, error: fetchError } = await supabase
-      .from('products')
+      .from('stock_products')
       .select('current_stock')
       .eq('id', productId)
       .single();
@@ -166,7 +166,7 @@ export const storage = {
     if (fetchError) throw fetchError;
 
     const { error: updateError } = await supabase
-      .from('products')
+      .from('stock_products')
       .update({
         current_stock: product.current_stock - quantity,
         updated_at: new Date().toISOString()
@@ -178,7 +178,7 @@ export const storage = {
 
   deleteProduct: async (id) => {
     const { error } = await supabase
-      .from('products')
+      .from('stock_products')
       .delete()
       .eq('id', id);
 
@@ -243,7 +243,7 @@ export const storage = {
 
     if (productIds.length > 0) {
       const { data: products, error: productsError } = await supabase
-        .from('products')
+        .from('stock_products')
         .select('id, base_name, color, size')
         .in('id', productIds);
 

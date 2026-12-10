@@ -1,6 +1,8 @@
-import { createClient } from '@supabase/supabase-js';
+﻿import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = 'https://aropmokjqnzfxhdzjadq.supabase.co';
-const supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFyb3Btb2tqcW56ZnhoZHpqYWRxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg1NzM1MDUsImV4cCI6MjA5NDE0OTUwNX0.7d9GY6Shg70NZl-4fhIiztsXXptqrPSiO3VAqUye_Lk';
+// Single Supabase project used for BOTH stock manager data and MZ website catalog.
+// (This is the MZ website project you have access to.)
+const supabaseUrl = 'https://apohhgoopkizrvrzzymv.supabase.co';
+const supabaseAnonKey = 'sb_publishable_SRMZ4puH9mRgWIoVwc0vhg_aPQPrp6i';
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
