@@ -1,0 +1,1269 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M&Z Admin Panel</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root{
+  --ink:#29202a;
+  --muted:#766c78;
+  --pink:#9b4f75;
+  --line:#eadde4;
+  --bg:#fbf8fa
+}
+
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font:15px/1.5 Arial,sans-serif
+}
+
+.wrap{
+  max-width:1050px;
+  margin:auto;
+  padding:24px 16px 60px
+}
+
+header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  margin-bottom:22px
+}
+
+h1{font-size:25px;margin:0}
+h2{font-size:19px;margin:0 0 14px}
+.muted{color:var(--muted);font-size:13px}
+
+.card{
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:20px;
+  margin-bottom:18px
+}
+
+.hidden{display:none!important}
+
+.grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:13px
+}
+
+label{
+  display:block;
+  font-size:13px;
+  font-weight:700;
+  margin:0 0 5px
+}
+
+input,textarea,select{
+  width:100%;
+  border:1px solid #d9cbd3;
+  border-radius:9px;
+  padding:11px;
+  font:inherit;
+  background:white;
+  color:var(--ink)
+}
+
+textarea{min-height:82px;resize:vertical}
+.full{grid-column:1/-1}
+
+button{
+  border:0;
+  border-radius:10px;
+  background:var(--pink);
+  color:white;
+  padding:11px 16px;
+  font-weight:700;
+  cursor:pointer
+}
+
+button.secondary{
+  background:#f2e8ee;
+  color:#4b3442
+}
+
+button.danger{background:#a83248}
+
+button:disabled{
+  opacity:.55;
+  cursor:wait
+}
+
+.actions,.top-actions{
+  display:flex;
+  gap:9px;
+  flex-wrap:wrap;
+  margin-top:14px
+}
+
+.top-actions{margin:0}
+
+.notice{
+  padding:11px 13px;
+  border-radius:10px;
+  background:#f4edf2;
+  color:#4b3442;
+  margin:12px 0;
+  font-size:14px
+}
+
+.notice.error{
+  background:#fff0f0;
+  color:#9a2438
+}
+
+.notice.ok{
+  background:#edf8f0;
+  color:#21643a
+}
+
+.products{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
+  gap:14px
+}
+
+.product{
+  border:1px solid var(--line);
+  border-radius:13px;
+  overflow:hidden;
+  background:white
+}
+
+.product img{
+  width:100%;
+  height:190px;
+  object-fit:cover;
+  background:#f6edf1;
+  display:block
+}
+
+.product-body{padding:12px}
+
+.product h3{
+  font-size:16px;
+  margin:0 0 4px
+}
+
+.product p{
+  margin:4px 0;
+  font-size:13px;
+  color:var(--muted);
+  overflow-wrap:anywhere
+}
+
+.product .actions{margin-top:10px}
+.product button{padding:8px 11px;font-size:13px}
+
+.preview-gallery{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  margin-top:9px
+}
+
+.preview-gallery img{
+  width:85px;
+  height:85px;
+  object-fit:cover;
+  border-radius:9px;
+  border:1px solid var(--line)
+}
+
+.category-list{
+  display:flex;
+  flex-wrap:wrap;
+  gap:9px;
+  margin-top:16px
+}
+
+.category-item{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  background:#f7edf2;
+  padding:8px 10px;
+  border-radius:9px;
+  font-size:14px
+}
+
+.category-item button{
+  padding:5px 9px;
+  font-size:12px
+}
+
+@media(max-width:650px){
+  .grid{grid-template-columns:1fr}
+  .full{grid-column:auto}
+  header{
+    align-items:flex-start;
+    flex-direction:column
+  }
+  .top-actions{width:100%}
+  .top-actions button{flex:1}
+}
+</style>
+</head>
+
+<body>
+
+<div class="wrap">
+
+<header>
+  <div>
+    <h1>M&Z Women's Wear — Admin</h1>
+    <div class="muted">Manage products for your online catalogue</div>
+  </div>
+
+  <div class="top-actions hidden" id="topActions">
+    <button class="secondary" id="refreshBtn">Refresh</button>
+    <button id="logoutBtn">Log out</button>
+  </div>
+</header>
+
+<!-- LOGIN -->
+
+<section class="card" id="loginCard">
+
+  <h2>Admin login</h2>
+
+  <p class="muted">
+    Customers do not need to log in. This page is for the store administrator.
+  </p>
+
+  <form id="loginForm" class="grid">
+
+    <div class="full">
+      <label for="email">Admin email</label>
+      <input
+        id="email"
+        type="email"
+        autocomplete="username"
+        required
+      >
+    </div>
+
+    <div class="full">
+      <label for="password">Password</label>
+      <input
+        id="password"
+        type="password"
+        autocomplete="current-password"
+        required
+      >
+    </div>
+
+    <div class="full">
+      <button type="submit" id="loginBtn">Log in</button>
+    </div>
+
+  </form>
+
+  <div id="loginMessage" class="notice hidden" role="status"></div>
+
+</section>
+
+<!-- DASHBOARD -->
+
+<section id="dashboard" class="hidden">
+
+  <!-- CATEGORY MANAGER -->
+
+  <section class="card">
+
+    <h2>Manage Categories</h2>
+
+    <p class="muted">
+      Add or delete product categories whenever you want.
+    </p>
+
+    <form id="categoryForm" class="grid">
+
+      <div>
+        <label for="newCategory">New category name</label>
+        <input
+          id="newCategory"
+          maxlength="60"
+          placeholder="e.g. Swimming Wear"
+          required
+        >
+      </div>
+
+      <div style="display:flex;align-items:end">
+        <button type="submit" id="addCategoryBtn">
+          + Add Category
+        </button>
+      </div>
+
+    </form>
+
+    <div id="categoryList" class="category-list"></div>
+
+    <div id="categoryMessage" class="notice hidden"></div>
+
+  </section>
+
+  <!-- ADD / EDIT PRODUCT -->
+
+  <section class="card">
+
+    <h2 id="formTitle">Add a product</h2>
+
+    <form id="productForm">
+
+      <input type="hidden" id="productId">
+
+      <div class="grid">
+
+        <div>
+          <label for="name">Product name *</label>
+          <input
+            id="name"
+            required
+            maxlength="120"
+            placeholder="e.g. Soft Touche Nightwear"
+          >
+        </div>
+
+        <div>
+          <label for="category">Category *</label>
+          <select id="category" required>
+            <option value="">Loading categories...</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="price">Selling price (₹) *</label>
+          <input
+            id="price"
+            type="number"
+            min="0"
+            step="1"
+            required
+          >
+        </div>
+
+        <div>
+          <label for="mrp">MRP (₹)</label>
+          <input
+            id="mrp"
+            type="number"
+            min="0"
+            step="1"
+          >
+        </div>
+
+        <div>
+          <label for="sizes">Sizes</label>
+          <input
+            id="sizes"
+            placeholder="M, L, XL, XXL, 3XL"
+          >
+        </div>
+
+        <div>
+          <label for="colors">Colours</label>
+          <input
+            id="colors"
+            placeholder="Chocolate, Pista Green"
+          >
+        </div>
+
+        <div class="full">
+          <label for="description">Description</label>
+          <textarea
+            id="description"
+            placeholder="Fabric, fit, details..."
+          ></textarea>
+        </div>
+
+        <div class="full">
+
+          <label for="photo">Product photos (select multiple)</label>
+
+          <input
+            id="photo"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            multiple
+          >
+
+          <div id="previewGallery" class="preview-gallery"></div>
+
+          <div class="muted">
+            JPG, PNG or WebP; maximum 5 MB per photo.
+            When editing, new photos are added to the existing gallery.
+          </div>
+
+        </div>
+
+      </div>
+
+      <div class="actions">
+        <button type="submit" id="saveBtn">Save product</button>
+        <button type="button" class="secondary" id="clearBtn">Clear form</button>
+      </div>
+
+      <div id="formMessage" class="notice hidden" role="status"></div>
+
+    </form>
+
+  </section>
+
+  <!-- PRODUCT LIST -->
+
+  <section class="card">
+
+    <h2>Products <span class="muted" id="count"></span></h2>
+
+    <div id="products" class="products"></div>
+
+    <div id="listMessage" class="notice hidden"></div>
+
+  </section>
+
+</section>
+
+</div>
+
+<script>
+(() => {
+
+/* =====================================
+   SUPABASE CONNECTION
+===================================== */
+
+const SUPABASE_URL =
+  "https://apohhgoopkizrvrzzymv.supabase.co";
+
+const SUPABASE_PUBLISHABLE_KEY =
+  "sb_publishable_SRMZ4puH9mRgWIoVwc0vhg_aPQPrp6i";
+
+const BUCKET = "product-images";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+
+/* =====================================
+   HELPERS
+===================================== */
+
+const $ = id => document.getElementById(id);
+
+const show = (el, yes = true) => {
+  el.classList.toggle("hidden", !yes);
+};
+
+const msg = (id, text, type = "") => {
+  $(id).textContent = text;
+  $(id).className = "notice" + (type ? " " + type : "");
+  show($(id));
+};
+
+const clear = id => show($(id), false);
+
+let products = [];
+let categories = [];
+
+function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[char]));
+}
+
+function getImages(product) {
+
+  if (
+    Array.isArray(product.image_urls) &&
+    product.image_urls.length
+  ) {
+    return product.image_urls.filter(Boolean);
+  }
+
+  if (product.image_url) {
+    return [product.image_url];
+  }
+
+  return [];
+}
+
+function formatList(value) {
+
+  if (Array.isArray(value)) {
+    return value.join(", ");
+  }
+
+  return value || "";
+
+}
+
+/* =====================================
+   CATEGORY MANAGER
+===================================== */
+
+async function loadCategories() {
+
+  clear("categoryMessage");
+
+  const { data, error } = await db
+    .from("categories")
+    .select("*")
+    .order("name", { ascending: true });
+
+  if (error) {
+
+    msg(
+      "categoryMessage",
+      "Could not load categories: " + error.message,
+      "error"
+    );
+
+    return false;
+  }
+
+  categories = data || [];
+
+  renderCategories();
+
+  updateCategoryDropdown();
+
+  return true;
+}
+
+function renderCategories() {
+
+  if (!categories.length) {
+
+    $("categoryList").innerHTML =
+      '<p class="muted">No categories yet. Add your first category.</p>';
+
+    return;
+  }
+
+  $("categoryList").innerHTML = categories.map(category => `
+
+    <div class="category-item">
+
+      <span>${esc(category.name)}</span>
+
+      <button
+        type="button"
+        class="danger"
+        data-category-delete="${esc(category.id)}"
+      >
+        Delete
+      </button>
+
+    </div>
+
+  `).join("");
+
+  $("categoryList")
+    .querySelectorAll("[data-category-delete]")
+    .forEach(button => {
+
+      button.onclick = () => {
+        deleteCategory(button.dataset.categoryDelete);
+      };
+
+    });
+
+}
+
+function updateCategoryDropdown(selected = "") {
+
+  const dropdown = $("category");
+
+  const currentValue = selected || dropdown.value;
+
+  dropdown.innerHTML = `
+    <option value="">Select category</option>
+
+    ${categories.map(category => `
+      <option value="${esc(category.name)}">
+        ${esc(category.name)}
+      </option>
+    `).join("")}
+  `;
+
+  /*
+    Keep an old product's category selectable
+    even if that category was deleted later.
+  */
+
+  if (
+    currentValue &&
+    !categories.some(category => category.name === currentValue)
+  ) {
+
+    const option = document.createElement("option");
+
+    option.value = currentValue;
+    option.textContent = currentValue;
+
+    dropdown.appendChild(option);
+
+  }
+
+  dropdown.value = currentValue;
+
+}
+
+async function addCategory() {
+
+  const name = $("newCategory").value.trim();
+
+  if (!name) {
+
+    msg(
+      "categoryMessage",
+      "Please enter a category name.",
+      "error"
+    );
+
+    return;
+  }
+
+  if (
+    categories.some(
+      category =>
+        category.name.toLowerCase() === name.toLowerCase()
+    )
+  ) {
+
+    msg(
+      "categoryMessage",
+      "This category already exists.",
+      "error"
+    );
+
+    return;
+  }
+
+  $("addCategoryBtn").disabled = true;
+  $("addCategoryBtn").textContent = "Adding...";
+
+  const { error } = await db
+    .from("categories")
+    .insert({ name });
+
+  $("addCategoryBtn").disabled = false;
+  $("addCategoryBtn").textContent = "+ Add Category";
+
+  if (error) {
+
+    msg(
+      "categoryMessage",
+      error.message,
+      "error"
+    );
+
+    return;
+  }
+
+  $("newCategory").value = "";
+
+  await loadCategories();
+
+  msg(
+    "categoryMessage",
+    "Category added successfully!",
+    "ok"
+  );
+
+}
+
+async function deleteCategory(id) {
+
+  const category = categories.find(item => item.id === id);
+
+  if (!category) return;
+
+  const confirmed = confirm(
+    `Delete category "${category.name}"?\n\nProducts already saved under this category will NOT be deleted.`
+  );
+
+  if (!confirmed) return;
+
+  const { error } = await db
+    .from("categories")
+    .delete()
+    .eq("id", id);
+
+  if (error) {
+
+    msg(
+      "categoryMessage",
+      error.message,
+      "error"
+    );
+
+    return;
+  }
+
+  await loadCategories();
+
+  msg(
+    "categoryMessage",
+    "Category deleted successfully!",
+    "ok"
+  );
+
+}
+
+$("categoryForm").onsubmit = async event => {
+
+  event.preventDefault();
+
+  await addCategory();
+
+};
+
+/* =====================================
+   LOAD PRODUCTS
+===================================== */
+
+async function load() {
+
+  clear("listMessage");
+
+  $("products").innerHTML =
+    '<p class="muted">Loading products...</p>';
+
+  const { data, error } = await db
+    .from("products")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+
+    $("products").innerHTML = "";
+
+    msg("listMessage", error.message, "error");
+
+    return;
+  }
+
+  products = data || [];
+
+  $("count").textContent = `(${products.length})`;
+
+  if (!products.length) {
+
+    $("products").innerHTML =
+      '<p class="muted">No products yet. Add your first product above.</p>';
+
+    return;
+  }
+
+  $("products").innerHTML = products.map(product => {
+
+    const images = getImages(product);
+
+    const sizes = formatList(product.sizes);
+
+    const imageHTML = images.length
+      ? `<img src="${esc(images[0])}" alt="${esc(product.name)}">`
+      : `<div class="muted" style="padding:35px;text-align:center">No image uploaded</div>`;
+
+    return `
+
+      <article class="product">
+
+        ${imageHTML}
+
+        <div class="product-body">
+
+          <h3>${esc(product.name)}</h3>
+
+          <p>
+            ${esc(product.category || "")}
+            · ₹${Number(product.price || 0).toLocaleString("en-IN")}
+          </p>
+
+          <p>${esc(sizes)}</p>
+
+          <p>${images.length} photo(s)</p>
+
+          <div class="actions">
+
+            <button
+              class="secondary"
+              data-edit="${esc(product.id)}"
+            >
+              Edit
+            </button>
+
+            <button
+              class="danger"
+              data-delete="${esc(product.id)}"
+            >
+              Delete
+            </button>
+
+          </div>
+
+        </div>
+
+      </article>
+
+    `;
+
+  }).join("");
+
+  $("products")
+    .querySelectorAll("[data-edit]")
+    .forEach(button => {
+      button.onclick = () => edit(button.dataset.edit);
+    });
+
+  $("products")
+    .querySelectorAll("[data-delete]")
+    .forEach(button => {
+      button.onclick = () => del(button.dataset.delete);
+    });
+
+}
+
+/* =====================================
+   AUTHENTICATION VIEW
+===================================== */
+
+async function authView() {
+
+  const { data, error } = await db.auth.getSession();
+
+  if (error) {
+
+    msg("loginMessage", error.message, "error");
+
+    return;
+  }
+
+  const session = data.session;
+
+  show($("loginCard"), !session);
+  show($("dashboard"), !!session);
+  show($("topActions"), !!session);
+
+  if (session) {
+
+    const categoriesLoaded = await loadCategories();
+
+    await load();
+
+    if (!categoriesLoaded) {
+      msg(
+        "categoryMessage",
+        "Category setup needs attention. Check your Supabase categories table and permissions.",
+        "error"
+      );
+    }
+
+  }
+
+}
+
+/* =====================================
+   LOGIN
+===================================== */
+
+$("loginForm").onsubmit = async event => {
+
+  event.preventDefault();
+
+  clear("loginMessage");
+
+  $("loginBtn").disabled = true;
+  $("loginBtn").textContent = "Logging in...";
+
+  const { error } = await db.auth.signInWithPassword({
+
+    email: $("email").value.trim(),
+
+    password: $("password").value
+
+  });
+
+  $("loginBtn").disabled = false;
+  $("loginBtn").textContent = "Log in";
+
+  if (error) {
+
+    msg("loginMessage", error.message, "error");
+
+    return;
+  }
+
+  $("password").value = "";
+
+  await authView();
+
+};
+
+/* =====================================
+   LOGOUT AND REFRESH
+===================================== */
+
+$("logoutBtn").onclick = async () => {
+
+  const { error } = await db.auth.signOut();
+
+  if (error) {
+
+    msg("listMessage", error.message, "error");
+
+    return;
+  }
+
+  reset();
+
+  await authView();
+
+};
+
+$("refreshBtn").onclick = async () => {
+
+  await loadCategories();
+
+  await load();
+
+};
+
+/* =====================================
+   AUTH STATE CHANGES
+===================================== */
+
+db.auth.onAuthStateChange(() => {
+
+  setTimeout(() => {
+    authView();
+  }, 0);
+
+});
+
+/* =====================================
+   PHOTO PREVIEW
+===================================== */
+
+$("photo").onchange = () => {
+
+  const files = [...$("photo").files];
+
+  $("previewGallery").innerHTML = "";
+
+  files.forEach(file => {
+
+    const img = document.createElement("img");
+
+    img.src = URL.createObjectURL(file);
+
+    img.alt = "Selected product photo";
+
+    $("previewGallery").appendChild(img);
+
+  });
+
+};
+
+/* =====================================
+   RESET FORM
+===================================== */
+
+function reset() {
+
+  $("productForm").reset();
+
+  $("productId").value = "";
+
+  $("formTitle").textContent = "Add a product";
+
+  $("saveBtn").textContent = "Save product";
+
+  $("previewGallery").innerHTML = "";
+
+  updateCategoryDropdown();
+
+  clear("formMessage");
+
+}
+
+$("clearBtn").onclick = reset;
+
+/* =====================================
+   EDIT PRODUCT
+===================================== */
+
+function edit(id) {
+
+  const product = products.find(item => item.id === id);
+
+  if (!product) return;
+
+  $("productId").value = product.id;
+
+  $("name").value = product.name || "";
+
+  updateCategoryDropdown(product.category || "");
+
+  $("price").value = product.price ?? "";
+
+  $("mrp").value = product.mrp ?? "";
+
+  $("sizes").value = formatList(product.sizes);
+
+  $("colors").value = formatList(product.colors);
+
+  $("description").value = product.description || "";
+
+  $("photo").value = "";
+
+  $("formTitle").textContent = "Edit product";
+
+  $("saveBtn").textContent = "Update product";
+
+  $("previewGallery").innerHTML = getImages(product)
+    .map(url => `
+      <img
+        src="${esc(url)}"
+        alt="Existing product photo"
+      >
+    `)
+    .join("");
+
+  clear("formMessage");
+
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth"
+  });
+
+}
+
+/* =====================================
+   UPLOAD PRODUCT PHOTO
+===================================== */
+
+async function upload(file) {
+
+  if (file.size > 5 * 1024 * 1024) {
+
+    throw Error(file.name + " is larger than 5 MB.");
+
+  }
+
+  if (
+    ![
+      "image/jpeg",
+      "image/png",
+      "image/webp"
+    ].includes(file.type)
+  ) {
+
+    throw Error("Use JPG, PNG or WebP photos.");
+
+  }
+
+  const ext = file.name.split(".").pop().toLowerCase();
+
+  const path =
+    Date.now() +
+    "-" +
+    crypto.randomUUID() +
+    "." +
+    ext;
+
+  const { error } = await db.storage
+    .from(BUCKET)
+    .upload(path, file, {
+      contentType: file.type
+    });
+
+  if (error) throw error;
+
+  const { data } = db.storage
+    .from(BUCKET)
+    .getPublicUrl(path);
+
+  return data.publicUrl;
+
+}
+
+/* =====================================
+   SAVE / UPDATE PRODUCT
+===================================== */
+
+$("productForm").onsubmit = async event => {
+
+  event.preventDefault();
+
+  clear("formMessage");
+
+  $("saveBtn").disabled = true;
+
+  $("saveBtn").textContent = "Saving...";
+
+  try {
+
+    const id = $("productId").value;
+
+    const oldProduct = products.find(
+      product => product.id === id
+    );
+
+    let image_urls = oldProduct
+      ? getImages(oldProduct)
+      : [];
+
+    const files = [...$("photo").files];
+
+    for (const file of files) {
+
+      const uploadedURL = await upload(file);
+
+      image_urls.push(uploadedURL);
+
+    }
+
+    const image_url = image_urls[0] || null;
+
+    const row = {
+
+      name: $("name").value.trim(),
+
+      category: $("category").value,
+
+      price: Number($("price").value),
+
+      mrp: $("mrp").value
+        ? Number($("mrp").value)
+        : null,
+
+      sizes: $("sizes").value
+        .split(",")
+        .map(value => value.trim())
+        .filter(Boolean),
+
+      colors: $("colors").value
+        .split(",")
+        .map(value => value.trim())
+        .filter(Boolean),
+
+      description: $("description").value.trim(),
+
+      image_url,
+
+      image_urls
+
+    };
+
+    const result = id
+
+      ? await db
+          .from("products")
+          .update(row)
+          .eq("id", id)
+
+      : await db
+          .from("products")
+          .insert(row);
+
+    if (result.error) {
+      throw result.error;
+    }
+
+    reset();
+
+    await load();
+
+    msg(
+      "listMessage",
+      id ? "Product updated." : "Product added.",
+      "ok"
+    );
+
+  } catch (error) {
+
+    console.error("Product save error:", error);
+
+    msg(
+      "formMessage",
+      error.message || "Could not save product.",
+      "error"
+    );
+
+  } finally {
+
+    $("saveBtn").disabled = false;
+
+    $("saveBtn").textContent =
+      $("productId").value
+        ? "Update product"
+        : "Save product";
+
+  }
+
+};
+
+/* =====================================
+   DELETE PRODUCT
+===================================== */
+
+async function del(id) {
+
+  const product = products.find(item => item.id === id);
+
+  if (!product) return;
+
+  if (!confirm(`Delete "${product.name}"?`)) {
+    return;
+  }
+
+  const { error } = await db
+    .from("products")
+    .delete()
+    .eq("id", id);
+
+  if (error) {
+
+    msg("listMessage", error.message, "error");
+
+    return;
+  }
+
+  await load();
+
+  msg("listMessage", "Product deleted.", "ok");
+
+}
+
+/* =====================================
+   START ADMIN PANEL
+===================================== */
+
+authView();
+
+})();
+</script>
+
+</body>
+</html>

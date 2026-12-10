@@ -1,0 +1,1539 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M&Z Women's Wear | Nadiad</title>
+<meta name="description" content="Shop women's nightwear, co-ord sets, shorts sets, bras, panties, pants, T-shirts and kurtis at M&Z Women's Wear, Nadiad.">
+
+<style>
+:root{
+  --bg:#f7f7f7;
+  --white:#ffffff;
+  --ink:#222222;
+  --muted:#777777;
+  --border:#e8e8e8;
+  --rose:#a94d70;
+  --rose-dark:#873653;
+  --soft-rose:#f8edf1;
+  --green:#16834a;
+}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+
+body{
+  margin:0;
+  font-family:Arial,Helvetica,sans-serif;
+  background:var(--bg);
+  color:var(--ink);
+}
+
+button,input{font:inherit}
+
+/* HEADER */
+
+.top-header{
+  background:var(--white);
+  border-bottom:1px solid var(--border);
+  position:sticky;
+  top:0;
+  z-index:20;
+}
+
+.header-inner{
+  max-width:1450px;
+  margin:auto;
+  padding:14px 4%;
+  display:flex;
+  align-items:center;
+  gap:25px;
+}
+
+.logo{
+  flex-shrink:0;
+  font-size:23px;
+  font-weight:900;
+  letter-spacing:1px;
+  color:#222;
+  text-decoration:none;
+}
+
+.logo span{color:var(--rose)}
+
+.search-area{
+  flex:1;
+  display:flex;
+  align-items:center;
+  max-width:650px;
+  height:44px;
+  border:1px solid #d8d8d8;
+  border-radius:6px;
+  overflow:hidden;
+  background:white;
+}
+
+.search-area:focus-within{
+  border-color:var(--rose);
+  box-shadow:0 0 0 2px #a94d7015;
+}
+
+.search-icon{
+  padding:0 12px;
+  color:#777;
+  font-size:19px;
+}
+
+.search-area input{
+  flex:1;
+  width:100%;
+  height:100%;
+  border:0;
+  outline:none;
+  font-size:14px;
+  color:var(--ink);
+  min-width:0;
+}
+
+.search-area input::placeholder{color:#999}
+
+.search-clear{
+  border:0;
+  background:white;
+  padding:10px 13px;
+  color:#777;
+  cursor:pointer;
+  display:none;
+}
+
+.search-clear.show{display:block}
+
+.language-switch{
+  display:flex;
+  gap:5px;
+  flex-shrink:0;
+}
+
+.language-switch button{
+  border:1px solid var(--border);
+  background:white;
+  padding:8px 11px;
+  border-radius:5px;
+  cursor:pointer;
+  font-size:12px;
+  color:#555;
+}
+
+.language-switch button.active{
+  background:var(--rose);
+  color:white;
+  border-color:var(--rose);
+}
+
+/* CATEGORY NAVIGATION */
+
+.category-nav{
+  background:#fff;
+  border-bottom:1px solid var(--border);
+}
+
+.category-nav-inner{
+  max-width:1450px;
+  margin:auto;
+  padding:0 4%;
+  display:flex;
+  gap:8px;
+  overflow-x:auto;
+  scrollbar-width:none;
+}
+
+.category-nav-inner::-webkit-scrollbar{display:none}
+
+.category-tab{
+  background:transparent;
+  border:0;
+  border-bottom:3px solid transparent;
+  padding:14px 16px 12px;
+  white-space:nowrap;
+  cursor:pointer;
+  color:#555;
+  font-size:13px;
+  font-weight:600;
+}
+
+.category-tab:hover,
+.category-tab.active{
+  color:var(--rose);
+  border-bottom-color:var(--rose);
+}
+
+/* MAIN BANNER */
+
+.hero{
+  background:#f4e9ed;
+  padding:35px 5%;
+}
+
+.hero-inner{
+  max-width:1350px;
+  margin:auto;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:20px;
+}
+
+.hero-label{
+  color:var(--rose);
+  font-size:11px;
+  font-weight:bold;
+  letter-spacing:2px;
+  text-transform:uppercase;
+}
+
+.hero h1{
+  font-size:clamp(27px,4vw,42px);
+  margin:9px 0;
+  line-height:1.15;
+  color:#30252a;
+}
+
+.hero p{
+  color:#685960;
+  font-size:14px;
+  line-height:1.6;
+  margin:0;
+  max-width:570px;
+}
+
+.hero-button{
+  display:inline-block;
+  flex-shrink:0;
+  background:var(--rose);
+  color:white;
+  text-decoration:none;
+  padding:13px 20px;
+  border-radius:5px;
+  font-size:13px;
+  font-weight:bold;
+}
+
+.hero-button:hover{background:var(--rose-dark)}
+
+/* MAIN CONTENT */
+
+main{
+  max-width:1450px;
+  margin:auto;
+  padding:28px 4% 55px;
+}
+
+.collection-heading{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  margin-bottom:20px;
+}
+
+.collection-heading h2{
+  font-size:22px;
+  margin:0;
+}
+
+.collection-heading p{
+  color:var(--muted);
+  font-size:12px;
+  margin:5px 0 0;
+}
+
+.result-count{
+  font-size:12px;
+  color:var(--muted);
+  white-space:nowrap;
+}
+
+/* CATEGORY SECTIONS */
+
+.product-section{
+  margin:30px 0 42px;
+  scroll-margin-top:125px;
+}
+
+.product-section[hidden]{display:none!important}
+
+.section-heading{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  border-bottom:1px solid var(--border);
+  padding-bottom:12px;
+  margin-bottom:17px;
+}
+
+.section-heading h2{
+  font-size:20px;
+  margin:0;
+  font-weight:700;
+}
+
+.section-heading span{
+  color:var(--muted);
+  font-size:12px;
+}
+
+/* PRODUCT GRID */
+
+.product-grid{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:16px;
+}
+
+.mz-product{
+  background:var(--white);
+  border:1px solid var(--border);
+  border-radius:5px;
+  overflow:hidden;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  transition:box-shadow .2s,border-color .2s;
+}
+
+.mz-product:hover{
+  border-color:#d6c2ca;
+  box-shadow:0 5px 18px #0000000c;
+}
+
+/* PRODUCT IMAGE GALLERY */
+
+.mz-gallery{
+  position:relative;
+  width:100%;
+  aspect-ratio:4/5;
+  background:#f5f3f3;
+  overflow:hidden;
+  display:flex;
+  scroll-snap-type:x mandatory;
+  overflow-x:auto;
+  scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;
+}
+
+.mz-gallery::-webkit-scrollbar{display:none}
+
+.mz-gallery img{
+  width:100%;
+  height:100%;
+  flex:0 0 100%;
+  object-fit:cover;
+  scroll-snap-align:start;
+  display:block;
+}
+
+.mz-gallery-count{
+  position:absolute;
+  right:9px;
+  bottom:9px;
+  background:#222c;
+  color:white;
+  padding:5px 9px;
+  font-size:10px;
+  border-radius:20px;
+  pointer-events:none;
+}
+
+.mz-no-image{
+  aspect-ratio:4/5;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:#f4f0f1;
+  color:#aaa;
+  font-size:13px;
+}
+
+/* PRODUCT DETAILS */
+
+.mz-product-info{
+  padding:13px;
+  display:flex;
+  flex-direction:column;
+  flex:1;
+}
+
+.mz-product-category{
+  color:var(--rose);
+  font-size:10px;
+  text-transform:uppercase;
+  letter-spacing:.8px;
+  font-weight:bold;
+  margin-bottom:7px;
+}
+
+.mz-product-info h3{
+  font-size:14px;
+  line-height:1.4;
+  font-weight:600;
+  margin:0 0 9px;
+  color:#252525;
+  min-height:39px;
+}
+
+.mz-price-row{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:7px;
+  margin-bottom:8px;
+}
+
+.mz-product-price{
+  font-size:18px;
+  font-weight:800;
+  color:#222;
+}
+
+.mz-product-mrp{
+  font-size:12px;
+  color:#999;
+  text-decoration:line-through;
+}
+
+.mz-product-details{
+  color:#777;
+  font-size:11px;
+  line-height:1.6;
+  margin:0 0 12px;
+  min-height:18px;
+}
+
+.mz-order-button{
+  display:block;
+  margin-top:auto;
+  background:var(--green);
+  color:white;
+  text-align:center;
+  text-decoration:none;
+  padding:11px 8px;
+  border-radius:4px;
+  font-size:12px;
+  font-weight:bold;
+  transition:background .2s;
+}
+
+.mz-order-button:hover{background:#116c3c}
+
+/* LOADING AND EMPTY STATES */
+
+.status-message{
+  text-align:center;
+  background:white;
+  padding:35px 15px;
+  border:1px solid var(--border);
+  border-radius:5px;
+  color:#777;
+  font-size:14px;
+  margin:20px 0;
+}
+
+.no-results{
+  display:none;
+  text-align:center;
+  padding:50px 15px;
+  background:white;
+  border:1px solid var(--border);
+  border-radius:5px;
+  margin-top:20px;
+}
+
+.no-results h3{
+  margin:0 0 8px;
+  font-size:18px;
+}
+
+.no-results p{
+  color:#777;
+  font-size:13px;
+}
+
+/* FOOTER */
+
+footer{
+  background:#242124;
+  color:#eee;
+  text-align:center;
+  padding:30px 6%;
+  line-height:1.9;
+  font-size:13px;
+}
+
+footer a{
+  color:#f2b8cd;
+  text-decoration:none;
+}
+
+/* RESPONSIVE */
+
+@media(max-width:950px){
+  .product-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .header-inner{gap:15px}
+}
+
+@media(max-width:650px){
+  .header-inner{
+    padding:11px 4%;
+    flex-wrap:wrap;
+    gap:10px;
+  }
+
+  .logo{font-size:20px}
+  .language-switch{margin-left:auto}
+
+  .search-area{
+    order:3;
+    flex-basis:100%;
+    max-width:none;
+  }
+
+  .category-nav-inner{padding:0 3%}
+  .category-tab{padding:12px 12px 10px}
+  .hero{padding:27px 5%}
+
+  .hero-inner{
+    align-items:flex-start;
+    flex-direction:column;
+  }
+
+  .hero h1{font-size:30px}
+  main{padding:23px 3% 40px}
+
+  .product-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:10px;
+  }
+
+  .mz-product-info{padding:10px}
+
+  .mz-product-info h3{
+    font-size:13px;
+    min-height:36px;
+  }
+
+  .mz-product-price{font-size:16px}
+  .mz-product-details{font-size:10px}
+
+  .mz-order-button{
+    font-size:11px;
+    padding:10px 5px;
+  }
+
+  .section-heading h2{font-size:18px}
+  .collection-heading h2{font-size:19px}
+}
+
+@media(max-width:360px){
+  .product-grid{gap:7px}
+  .mz-product-info{padding:8px}
+  .language-switch button{padding:7px 8px}
+}
+</style>
+</head>
+
+<body>
+
+<!-- HEADER -->
+
+<header class="top-header">
+  <div class="header-inner">
+
+    <a class="logo" href="#">
+      M&<span>Z</span> WOMEN'S WEAR
+    </a>
+
+    <div class="search-area">
+      <span class="search-icon">⌕</span>
+      <input
+        type="search"
+        id="product-search"
+        placeholder="Search products, categories..."
+        aria-label="Search products"
+        autocomplete="off"
+      >
+      <button class="search-clear" id="clear-search" aria-label="Clear search">✕</button>
+    </div>
+
+    <div class="language-switch">
+      <button class="active" id="lang-en" onclick="setLang('en')">EN</button>
+      <button id="lang-gu" onclick="setLang('gu')">ગુજરાતી</button>
+    </div>
+
+  </div>
+</header>
+
+<!-- DYNAMIC CATEGORY NAVIGATION -->
+
+<nav class="category-nav">
+  <div class="category-nav-inner" id="category-nav">
+    <button class="category-tab active" data-category="all"
+      onclick="selectCategory('all')" id="tab-all">
+      All Products
+    </button>
+  </div>
+</nav>
+
+<!-- HERO -->
+
+<section class="hero">
+  <div class="hero-inner">
+
+    <div>
+      <div class="hero-label" id="hero-label">M&Z WOMEN'S WEAR • NADIAD</div>
+
+      <h1 id="hero-title">Style Made for Everyday Comfort.</h1>
+
+      <p id="hero-description">
+        Discover comfortable everyday essentials, beautiful nightwear and matching sets. Find your favourites at M&Z.
+      </p>
+    </div>
+
+    <a
+      class="hero-button"
+      id="hero-button"
+      href="https://wa.me/919727720735?text=Hello%20M%26Z%20Women%27s%20Wear%2C%20I%20would%20like%20to%20know%20about%20your%20collection."
+      target="_blank"
+      rel="noopener"
+    >
+      Shop on WhatsApp →
+    </a>
+
+  </div>
+</section>
+
+<!-- PRODUCTS -->
+
+<main>
+
+  <div class="collection-heading">
+    <div>
+      <h2 id="collection-title">Our Collection</h2>
+      <p id="collection-subtitle">Explore our latest styles and everyday essentials.</p>
+    </div>
+
+    <span class="result-count" id="result-count"></span>
+  </div>
+
+  <div id="loading-message" class="status-message">
+    Loading our collection...
+  </div>
+
+  <div id="product-sections"></div>
+
+  <div class="no-results" id="no-results">
+    <h3 id="no-results-title">No products found</h3>
+    <p id="no-results-description">Try another search or browse a different category.</p>
+  </div>
+
+</main>
+
+<!-- FOOTER -->
+
+<footer>
+  <strong>M&Z Women's Wear</strong><br>
+  First Floor, Shop No. 2, Om Arcade, Above Lucky Hair Art,<br>
+  Opp. Prisha Watch, I. G. Marg, Nadiad<br>
+  WhatsApp:
+  <a href="https://wa.me/919727720735">9727720735</a>
+  <br>
+  <span style="color:#aaa;font-size:11px">© M&Z Women's Wear. All rights reserved.</span>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+
+/* =====================================
+   SUPABASE CONNECTION
+===================================== */
+
+const MZ_SUPABASE_URL = "https://apohhgoopkizrvrzzymv.supabase.co";
+const MZ_SUPABASE_KEY = "sb_publishable_SRMZ4puH9mRgWIoVwc0vhg_aPQPrp6i";
+const MZ_WHATSAPP = "919727720735";
+
+const mzSupabase = window.supabase.createClient(
+  MZ_SUPABASE_URL,
+  MZ_SUPABASE_KEY
+);
+
+/* =====================================
+   CATEGORY TRANSLATIONS
+   New categories automatically appear.
+===================================== */
+
+const categoryTranslations = {
+
+  nightwear:{
+    en:"Nightwear",
+    gu:"નાઇટવેર",
+    icon:"🌙"
+  },
+
+  coordset:{
+    en:"Co-ord Set",
+    gu:"કો-ઓર્ડ સેટ",
+    icon:"✨"
+  },
+
+  coordsets:{
+    en:"Co-ord Sets",
+    gu:"કો-ઓર્ડ સેટ",
+    icon:"✨"
+  },
+
+  shortsset:{
+    en:"Shorts Set",
+    gu:"શોર્ટ્સ સેટ",
+    icon:"☀️"
+  },
+
+  shortsets:{
+    en:"Shorts Sets",
+    gu:"શોર્ટ્સ સેટ",
+    icon:"☀️"
+  },
+
+  bras:{
+    en:"Bras",
+    gu:"બ્રા",
+    icon:"💗"
+  },
+
+  panties:{
+    en:"Panties",
+    gu:"પેન્ટીઝ",
+    icon:"🌸"
+  },
+
+  pants:{
+    en:"Pants",
+    gu:"પેન્ટ્સ",
+    icon:"👖"
+  },
+
+  tshirt:{
+    en:"T-shirt",
+    gu:"ટી-શર્ટ",
+    icon:"👕"
+  },
+
+  tshirts:{
+    en:"T-shirts",
+    gu:"ટી-શર્ટ",
+    icon:"👕"
+  },
+
+  kurti:{
+    en:"Kurti",
+    gu:"કુર્તી",
+    icon:"🌺"
+  },
+
+  kurtipantduppataset:{
+    en:"Kurti Pant Dupatta Set",
+    gu:"કુર્તી પેન્ટ દુપટ્ટા સેટ",
+    icon:"👗"
+  },
+
+  leggins:{
+    en:"Leggins",
+    gu:"લેગિન્સ",
+    icon:"👖"
+  },
+
+  jeggins:{
+    en:"Jeggins",
+    gu:"જેગિન્સ",
+    icon:"👖"
+  },
+
+  camisoles:{
+    en:"Camisoles",
+    gu:"કેમિસોલ્સ",
+    icon:"🌸"
+  },
+
+  cyclingshorts:{
+    en:"Cycling Shorts",
+    gu:"સાઇકલિંગ શોર્ટ્સ",
+    icon:"🩳"
+  },
+
+  pantsbottoms:{
+    en:"Pants & Bottoms",
+    gu:"પેન્ટ્સ અને બોટમ્સ",
+    icon:"👖"
+  },
+
+  topstshirts:{
+    en:"Tops & T-shirts",
+    gu:"ટોપ્સ અને ટી-શર્ટ",
+    icon:"👚"
+  },
+
+  other:{
+    en:"Other Products",
+    gu:"અન્ય પ્રોડક્ટ્સ",
+    icon:"🛍️"
+  }
+
+};
+
+let allProducts = [];
+let categories = [];
+let activeCategory = "all";
+let currentLanguage = "en";
+
+/* =====================================
+   TRANSLATIONS
+===================================== */
+
+const translations = {
+
+  en:{
+    search:"Search products, categories...",
+    all:"All Products",
+
+    heroLabel:"M&Z WOMEN'S WEAR • NADIAD",
+    heroTitle:"Style Made for Everyday Comfort.",
+    heroDescription:"Discover comfortable everyday essentials, beautiful nightwear and matching sets. Find your favourites at M&Z.",
+    heroButton:"Shop on WhatsApp →",
+
+    collection:"Our Collection",
+    subtitle:"Explore our latest styles and everyday essentials.",
+
+    sizes:"Sizes",
+    colours:"Colours",
+    buy:"Buy on WhatsApp",
+
+    loading:"Loading our collection...",
+    noProducts:"New collection coming soon. Please check back!",
+
+    noResults:"No products found",
+    noResultsDescription:"Try another search or browse a different category.",
+
+    photos:"photos",
+    results:"products",
+    imageComing:"Image coming soon"
+  },
+
+  gu:{
+    search:"પ્રોડક્ટ્સ અથવા કેટેગરી શોધો...",
+    all:"બધા પ્રોડક્ટ્સ",
+
+    heroLabel:"M&Z WOMEN'S WEAR • નડિયાદ",
+    heroTitle:"દરરોજ માટે સ્ટાઇલ અને આરામ.",
+    heroDescription:"આરામદાયક વસ્ત્રો, સુંદર નાઇટવેર અને મેચિંગ સેટનું કલેક્શન જુઓ. તમારી પસંદગી M&Z પર શોધો.",
+    heroButton:"WhatsApp પર ખરીદી કરો →",
+
+    collection:"અમારું કલેક્શન",
+    subtitle:"અમારા નવા અને રોજિંદા ઉપયોગના પ્રોડક્ટ્સ જુઓ.",
+
+    sizes:"સાઇઝ",
+    colours:"કલર્સ",
+    buy:"WhatsApp પર ખરીદી કરો",
+
+    loading:"કલેક્શન લોડ થઈ રહ્યું છે...",
+    noProducts:"નવું કલેક્શન ટૂંક સમયમાં આવશે!",
+
+    noResults:"કોઈ પ્રોડક્ટ મળી નથી",
+    noResultsDescription:"બીજો શબ્દ શોધો અથવા બીજી કેટેગરી પસંદ કરો.",
+
+    photos:"ફોટા",
+    results:"પ્રોડક્ટ્સ",
+    imageComing:"ફોટો ટૂંક સમયમાં આવશે"
+  }
+
+};
+
+/* =====================================
+   SAFE HTML
+===================================== */
+
+function mzSafe(value){
+
+  return String(value ?? "").replace(/[&<>"']/g,function(char){
+
+    return {
+      "&":"&amp;",
+      "<":"&lt;",
+      ">":"&gt;",
+      '"':"&quot;",
+      "'":"&#39;"
+    }[char];
+
+  });
+
+}
+
+/* =====================================
+   CATEGORY KEY
+   Converts category names to a
+   consistent comparison key.
+===================================== */
+
+function mzCategoryKey(category){
+
+  return String(category || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g,"")
+    .replace(/[^a-z0-9]/g,"");
+
+}
+
+/* =====================================
+   CATEGORY DISPLAY NAME
+===================================== */
+
+function mzCategoryName(category){
+
+  const key = mzCategoryKey(category);
+  const known = categoryTranslations[key];
+
+  if(known){
+    return known[currentLanguage];
+  }
+
+  // New categories show their actual admin name.
+  // Gujarati mode also shows the entered name
+  // until a Gujarati translation is added.
+  return category;
+
+}
+
+/* =====================================
+   CATEGORY ICON
+===================================== */
+
+function mzCategoryIcon(category){
+
+  const key = mzCategoryKey(category);
+  const known = categoryTranslations[key];
+
+  return known ? known.icon : "🛍️";
+
+}
+
+/* =====================================
+   LOAD CATEGORIES FROM SUPABASE
+===================================== */
+
+async function loadMZCategories(){
+
+  const {data,error} = await mzSupabase
+    .from("categories")
+    .select("id,name")
+    .order("name",{ascending:true});
+
+  if(error){
+
+    console.error("M&Z category loading error:",error);
+
+    throw error;
+
+  }
+
+  categories = (data || [])
+    .filter(function(category){
+      return category.name && category.name.trim();
+    })
+    .map(function(category){
+
+      return {
+        id:category.id,
+        name:category.name.trim(),
+        key:mzCategoryKey(category.name)
+      };
+
+    });
+
+}
+
+/* =====================================
+   BUILD CATEGORY NAVIGATION
+===================================== */
+
+function renderCategoryTabs(){
+
+  const nav = document.getElementById("category-nav");
+  const t = translations[currentLanguage];
+
+  let html = `
+    <button
+      class="category-tab ${activeCategory === "all" ? "active" : ""}"
+      data-category="all"
+      onclick="selectCategory('all')"
+      id="tab-all"
+    >
+      ${mzSafe(t.all)}
+    </button>
+  `;
+
+  categories.forEach(function(category){
+
+    const key = category.key;
+
+    html += `
+      <button
+        class="category-tab ${activeCategory === key ? "active" : ""}"
+        data-category="${mzSafe(key)}"
+        onclick="selectCategory('${mzSafe(key)}')"
+      >
+        ${mzSafe(mzCategoryName(category.name))}
+      </button>
+    `;
+
+  });
+
+  nav.innerHTML = html;
+
+  updateCategoryTabs();
+
+}
+
+/* =====================================
+   PRODUCT IMAGES
+===================================== */
+
+function mzGetImages(product){
+
+  if(Array.isArray(product.image_urls) && product.image_urls.length){
+    return product.image_urls.filter(Boolean);
+  }
+
+  if(product.image_url){
+    return [product.image_url];
+  }
+
+  return [];
+
+}
+
+/* =====================================
+   PRODUCT CARD
+===================================== */
+
+function mzProductHTML(product){
+
+  const t = translations[currentLanguage];
+
+  const sizes = Array.isArray(product.sizes)
+    ? product.sizes.join(", ")
+    : (product.sizes || "");
+
+  const colors = Array.isArray(product.colors)
+    ? product.colors.join(", ")
+    : (product.colors || "");
+
+  const images = mzGetImages(product);
+
+  const gallery = images.length
+    ? `
+      <div class="mz-gallery">
+
+        ${images.map(function(url,index){
+
+          return `
+            <img
+              src="${mzSafe(url)}"
+              alt="${mzSafe(product.name)} - ${index+1}"
+              loading="lazy"
+            >
+          `;
+
+        }).join("")}
+
+        ${images.length > 1
+          ? `<span class="mz-gallery-count">${images.length} ${t.photos} · Swipe →</span>`
+          : ""}
+
+      </div>
+    `
+    : `<div class="mz-no-image">${t.imageComing}</div>`;
+
+  const mrp = product.mrp && Number(product.mrp) > Number(product.price)
+    ? `<span class="mz-product-mrp">₹${mzSafe(product.mrp)}</span>`
+    : "";
+
+  const details = [
+
+    sizes ? `${t.sizes}: ${mzSafe(sizes)}` : "",
+
+    colors ? `${t.colours}: ${mzSafe(colors)}` : "",
+
+    product.description ? mzSafe(product.description) : ""
+
+  ].filter(Boolean).join(" · ");
+
+  const productLink =
+    window.location.origin +
+    window.location.pathname +
+    "#product-" +
+    encodeURIComponent(product.id);
+
+  const message = encodeURIComponent(
+    "Hello M&Z! I am interested in " +
+    product.name +
+    ". Product link: " +
+    productLink
+  );
+
+  const categoryName = mzCategoryName(product.category || "");
+
+  return `
+
+    <article class="mz-product" id="product-${mzSafe(product.id)}">
+
+      ${gallery}
+
+      <div class="mz-product-info">
+
+        <div class="mz-product-category">
+          ${mzSafe(categoryName)}
+        </div>
+
+        <h3>${mzSafe(product.name)}</h3>
+
+        <div class="mz-price-row">
+
+          <span class="mz-product-price">
+            ₹${mzSafe(product.price)}
+          </span>
+
+          ${mrp}
+
+        </div>
+
+        <div class="mz-product-details">
+          ${details || "&nbsp;"}
+        </div>
+
+        <a
+          class="mz-order-button"
+          href="https://wa.me/${MZ_WHATSAPP}?text=${message}"
+          target="_blank"
+          rel="noopener"
+        >
+          ${t.buy}
+        </a>
+
+      </div>
+
+    </article>
+
+  `;
+
+}
+
+/* =====================================
+   CATEGORY NAVIGATION
+===================================== */
+
+function selectCategory(category){
+
+  activeCategory = category;
+
+  document.querySelectorAll(".category-tab").forEach(function(button){
+
+    button.classList.toggle(
+      "active",
+      button.dataset.category === category
+    );
+
+  });
+
+  renderProducts();
+
+  if(category !== "all"){
+
+    document.getElementById("product-sections").scrollIntoView({
+      behavior:"smooth",
+      block:"start"
+    });
+
+  }
+
+}
+
+/* =====================================
+   SEARCH AND FILTER
+===================================== */
+
+function getFilteredProducts(){
+
+  const search = document
+    .getElementById("product-search")
+    .value
+    .trim()
+    .toLowerCase();
+
+  return allProducts.filter(function(product){
+
+    const category = mzCategoryKey(product.category);
+
+    const matchesCategory =
+      activeCategory === "all" ||
+      category === activeCategory;
+
+    const searchText = [
+
+      product.name,
+      product.category,
+      product.description,
+
+      Array.isArray(product.sizes)
+        ? product.sizes.join(" ")
+        : product.sizes,
+
+      Array.isArray(product.colors)
+        ? product.colors.join(" ")
+        : product.colors
+
+    ].join(" ").toLowerCase();
+
+    const matchesSearch =
+      !search || searchText.includes(search);
+
+    return matchesCategory && matchesSearch;
+
+  });
+
+}
+
+/* =====================================
+   RENDER CATEGORY SECTIONS
+===================================== */
+
+function renderProducts(){
+
+  const t = translations[currentLanguage];
+
+  const container = document.getElementById("product-sections");
+  const noResults = document.getElementById("no-results");
+  const count = document.getElementById("result-count");
+
+  const filtered = getFilteredProducts();
+
+  const grouped = {};
+
+  categories.forEach(function(category){
+    grouped[category.key] = [];
+  });
+
+  // Keep products in their actual category.
+  // Do not send unknown categories to Other.
+  filtered.forEach(function(product){
+
+    const key = mzCategoryKey(product.category);
+
+    if(!grouped[key]){
+      grouped[key] = [];
+    }
+
+    grouped[key].push(product);
+
+  });
+
+  let html = "";
+
+  categories.forEach(function(category){
+
+    const key = category.key;
+    const items = grouped[key] || [];
+
+    if(items.length === 0) return;
+
+    html += `
+
+      <section class="product-section" id="section-${mzSafe(key)}">
+
+        <div class="section-heading">
+
+          <h2>
+            ${mzSafe(mzCategoryIcon(category.name))}
+            ${mzSafe(mzCategoryName(category.name))}
+          </h2>
+
+          <span>${items.length} ${t.results}</span>
+
+        </div>
+
+        <div class="product-grid">
+          ${items.map(mzProductHTML).join("")}
+        </div>
+
+      </section>
+
+    `;
+
+  });
+
+  // Show any product whose category is not currently
+  // present in the categories table in its own section.
+  const uncategorisedKeys = Object.keys(grouped).filter(function(key){
+    return !categories.some(function(category){
+      return category.key === key;
+    });
+  });
+
+  uncategorisedKeys.forEach(function(key){
+
+    const items = grouped[key] || [];
+
+    if(items.length === 0) return;
+
+    const originalName = items[0].category || "Other Products";
+
+    html += `
+
+      <section class="product-section" id="section-${mzSafe(key)}">
+
+        <div class="section-heading">
+
+          <h2>
+            🛍️ ${mzSafe(mzCategoryName(originalName))}
+          </h2>
+
+          <span>${items.length} ${t.results}</span>
+
+        </div>
+
+        <div class="product-grid">
+          ${items.map(mzProductHTML).join("")}
+        </div>
+
+      </section>
+
+    `;
+
+  });
+
+  container.innerHTML = html;
+
+  count.textContent = filtered.length + " " + t.results;
+
+  noResults.style.display =
+    filtered.length === 0 ? "block" : "none";
+
+  document.getElementById("no-results-title").textContent =
+    t.noResults;
+
+  document.getElementById("no-results-description").textContent =
+    t.noResultsDescription;
+
+  updateCategoryTabs();
+
+}
+
+/* =====================================
+   SHOW ONLY CATEGORIES WITH PRODUCTS
+===================================== */
+
+function updateCategoryTabs(){
+
+  const available = new Set(
+
+    allProducts.map(function(product){
+      return mzCategoryKey(product.category);
+    })
+
+  );
+
+  document.querySelectorAll(".category-tab").forEach(function(button){
+
+    const category = button.dataset.category;
+
+    if(category === "all"){
+
+      button.style.display = "block";
+
+    }else{
+
+      button.style.display =
+        available.has(category) ? "block" : "none";
+
+    }
+
+  });
+
+}
+
+/* =====================================
+   LOAD PRODUCTS FROM SUPABASE
+===================================== */
+
+async function loadMZProducts(){
+
+  const loading = document.getElementById("loading-message");
+
+  try{
+
+    loading.style.display = "block";
+    loading.textContent = translations[currentLanguage].loading;
+
+    // Load categories first
+    await loadMZCategories();
+
+    // Then load products
+    const {data,error} = await mzSupabase
+      .from("products")
+      .select("id, name, category, price, mrp, sizes, colors, description, image_url, image_urls")
+      .order("created_at",{ascending:false});
+
+    if(error){
+      throw error;
+    }
+
+    allProducts = data || [];
+
+    renderCategoryTabs();
+
+    loading.style.display = "none";
+
+    if(allProducts.length === 0){
+
+      loading.style.display = "block";
+
+      loading.textContent =
+        translations[currentLanguage].noProducts;
+
+      return;
+
+    }
+
+    renderProducts();
+
+    /* OPEN A SHARED PRODUCT LINK */
+
+    if(window.location.hash.startsWith("#product-")){
+
+      const targetId = decodeURIComponent(
+        window.location.hash.substring(1)
+      );
+
+      setTimeout(function(){
+
+        const target = document.getElementById(targetId);
+
+        if(target){
+
+          target.scrollIntoView({
+            behavior:"smooth",
+            block:"center"
+          });
+
+        }
+
+      },400);
+
+    }
+
+  }catch(error){
+
+    console.error("M&Z website loading error:",error);
+
+    loading.style.display = "block";
+
+    loading.textContent =
+      "We could not load the collection. Please refresh the page.";
+
+  }
+
+}
+
+/* =====================================
+   SEARCH EVENTS
+===================================== */
+
+const searchInput = document.getElementById("product-search");
+const clearSearch = document.getElementById("clear-search");
+
+searchInput.addEventListener("input",function(){
+
+  clearSearch.classList.toggle(
+    "show",
+    searchInput.value.length > 0
+  );
+
+  renderProducts();
+
+});
+
+clearSearch.addEventListener("click",function(){
+
+  searchInput.value = "";
+
+  clearSearch.classList.remove("show");
+
+  renderProducts();
+
+  searchInput.focus();
+
+});
+
+/* =====================================
+   LANGUAGE SWITCH
+===================================== */
+
+function setLang(language){
+
+  currentLanguage = language;
+
+  const t = translations[language];
+
+  document.documentElement.lang = language;
+
+  document.getElementById("lang-en").classList.toggle(
+    "active",language === "en"
+  );
+
+  document.getElementById("lang-gu").classList.toggle(
+    "active",language === "gu"
+  );
+
+  document.getElementById("product-search").placeholder = t.search;
+
+  document.getElementById("hero-label").textContent = t.heroLabel;
+  document.getElementById("hero-title").textContent = t.heroTitle;
+  document.getElementById("hero-description").textContent = t.heroDescription;
+  document.getElementById("hero-button").textContent = t.heroButton;
+
+  document.getElementById("collection-title").textContent = t.collection;
+  document.getElementById("collection-subtitle").textContent = t.subtitle;
+
+  renderCategoryTabs();
+
+  if(allProducts.length){
+
+    renderProducts();
+
+  }else{
+
+    document.getElementById("loading-message").textContent = t.loading;
+
+  }
+
+}
+
+/* =====================================
+   START WEBSITE
+===================================== */
+
+loadMZProducts();
+
+</script>
+
+</body>
+</html>
