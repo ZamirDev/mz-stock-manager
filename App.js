@@ -1,7 +1,7 @@
 import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { useEffect } from 'react';
-import { View, Platform } from 'react-native';
+import { View, Platform, ScrollView } from 'react-native';
 import { storage } from './database/storageAdapter.cloud';
 
 import Dashboard from './screens/Dashboard';  // ✅ ADD THIS
@@ -23,7 +23,7 @@ export default function App() {
   }, []);
 
   return (
-    <View style={{ flex: 1, height: '100%', minHeight: Platform.OS === 'web' ? '100vh' : '100%' }}>
+    <View style={{ flex: 1, minHeight: Platform.OS === 'web' ? '100vh' : '100%', height: Platform.OS === 'web' ? '100vh' : '100%', overflow: Platform.OS === 'web' ? 'auto' : 'visible' }}>
     <NavigationContainer>
       <Stack.Navigator initialRouteName="Dashboard">
         <Stack.Screen 

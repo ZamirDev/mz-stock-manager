@@ -137,3 +137,35 @@ create policy "categories_public_select" on public.categories for select to anon
 create policy "categories_anon_insert" on public.categories for insert to anon, authenticated with check (true);
 create policy "categories_anon_update" on public.categories for update to anon, authenticated using (true) with check (true);
 create policy "categories_anon_delete" on public.categories for delete to anon, authenticated using (true);
+
+
+-- =========================
+-- 4) STORAGE (product-images bucket) - for image upload from stock-manager web
+-- Run this only if image upload fails with permission error.
+-- =========================
+-- Make sure bucket exists (public). If it already exists this may error; you can ignore that error.
+insert into storage.buckets (id, name, public)
+values ('product-images', 'product-images', true)
+on conflict (id) do update set public = true;
+
+drop policy if exists "product_images_public_read" on storage.objects;
+drop policy if exists "product_images_anon_insert" on storage.objects;
+drop policy if exists "product_images_anon_update" on storage.objects;
+drop policy if exists "product_images_anon_delete" on storage.objects;
+
+create policy "product_images_public_read" on storage.objects
+for select to anon, authenticated
+using (bucket_id = 'product-images');
+
+create policy "product_images_anon_insert" on storage.objects
+for insert to anon, authenticated
+with check (bucket_id = 'product-images');
+
+create policy "product_images_anon_update" on storage.objects
+for update to anon, authenticated
+using (bucket_id = 'product-images')
+with check (bucket_id = 'product-images');
+
+create policy "product_images_anon_delete" on storage.objects
+for delete to anon, authenticated
+using (bucket_id = 'product-images');

@@ -1,9 +1,9 @@
-﻿import { useEffect, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Switch } from 'react-native';
+import { useEffect, useState } from 'react';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Switch, Image, Platform } from 'react-native';
 import { storage } from '../database/storageAdapter.cloud';
 import { showAlert } from '../utils/alerts';
 import { colors, typography } from '../constants/theme';
-import { fetchWebsiteCategories, syncProductToWebsite } from '../services/websiteCatalogSync';
+import { fetchWebsiteCategories, syncProductToWebsite, uploadWebsiteImage } from '../services/websiteCatalogSync';
 
 export default function AddProduct({ navigation }) {
   const [baseName, setBaseName] = useState('');
@@ -20,7 +20,8 @@ export default function AddProduct({ navigation }) {
   const [sizes, setSizes] = useState('');
   const [colors, setColors] = useState('');
   const [description, setDescription] = useState('');
-  const [imageUrls, setImageUrls] = useState('');
+  const [imageUrls, setImageUrls] = useState([]); // array of uploaded URLs
+  const [uploadingImages, setUploadingImages] = useState(false);
   const [websiteCategories, setWebsiteCategories] = useState([]);
   const [saving, setSaving] = useState(false);
 
@@ -43,6 +44,45 @@ export default function AddProduct({ navigation }) {
     const col = (color || 'NA').substring(0, 3).toUpperCase();
     const sz = (size || 'NA').toUpperCase();
     return `${base}-${col}-${sz}-${Date.now()}`;
+  };
+
+  const pickImages = async () => {
+    if (Platform.OS !== 'web') {
+      showAlert('Not supported', 'Image upload from device is currently supported on web. You can paste image URLs for now.');
+      return;
+    }
+    try {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'image/jpeg,image/png,image/webp';
+      input.multiple = true;
+      input.onchange = async (e) => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        setUploadingImages(true);
+        try {
+          const uploaded = [];
+          for (const file of files) {
+            const url = await uploadWebsiteImage(file);
+            uploaded.push(url);
+          }
+          setImageUrls((prev) => [...prev, ...uploaded]);
+          showAlert('Success', `${uploaded.length} image(s) uploaded.`);
+        } catch (err) {
+          showAlert('Upload failed', err.message || 'Could not upload image');
+        } finally {
+          setUploadingImages(false);
+          input.value = '';
+        }
+      };
+      input.click();
+    } catch (err) {
+      showAlert('Error', err.message || 'Could not open file picker');
+    }
+  };
+
+  const removeImage = (url) => {
+    setImageUrls((prev) => prev.filter((u) => u !== url));
   };
 
   const handleAddProduct = async () => {
@@ -100,14 +140,14 @@ export default function AddProduct({ navigation }) {
             catch (e) { console.log('Could not save website_product_id locally:', e?.message || e); }
           });
           if (syncResult?.synced) websiteMessage = '\n\n✅ Also published to MZ website.';
-          else if (syncResult?.reason === 'missing_website_columns') websiteMessage = '\n\n⚠️ Saved in stock manager. Run database/supabase-stock-manager-website-columns.sql on your stock-manager Supabase to enable website-sync tracking.';
+          else if (syncResult?.reason === 'missing_website_columns') websiteMessage = '\n\n⚠️ Saved in stock manager. Run database/supabase-setup-one-project.sql in your Supabase (SQL Editor) to enable website-sync tracking.';
           else if (showOnWebsite && syncResult?.skipped) websiteMessage = `\n\n⚠️ Saved in stock manager, but website sync was skipped (${syncResult.reason || 'unknown'}).`;
         } catch (syncErr) {
           websiteMessage = `\n\n⚠️ Saved in stock manager, but website sync failed: ${syncErr.message}`;
         }
       }
 
-      showAlert('Success', `${baseName} ${color} ${size} added!${websiteMessage}`);
+      showAlert('Success', `${baseName.trim()} added!${websiteMessage}`);
 
       // Clear form
       setBaseName('');
@@ -121,7 +161,7 @@ export default function AddProduct({ navigation }) {
       setSizes('');
       setColors('');
       setDescription('');
-      setImageUrls('');
+      setImageUrls([]);
       setShowOnWebsite(false);
     } catch (error) {
       showAlert('Error', error.message);
@@ -131,7 +171,7 @@ export default function AddProduct({ navigation }) {
   };
 
   return (
-    <ScrollView style={styles.container}>
+    <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer} keyboardShouldPersistTaps="handled">
       <Text style={styles.header}>Add New Product</Text>
 
       <Text style={styles.label}>Product Name *</Text>
@@ -257,16 +297,24 @@ export default function AddProduct({ navigation }) {
               multiline
             />
 
-            <Text style={styles.label}>Image URL(s) (comma separated)</Text>
-            <TextInput
-              style={[styles.input, styles.multiline]}
-              placeholder="https://...jpg, https://...jpg"
-              value={imageUrls}
-              onChangeText={setImageUrls}
-              multiline
-              autoCapitalize="none"
-            />
-            <Text style={styles.helperText}>Tip: upload images in the website admin and paste the image links here.</Text>
+            <Text style={styles.label}>Product Images</Text>
+            <TouchableOpacity style={styles.uploadBtn} onPress={pickImages} disabled={uploadingImages}>
+              <Text style={styles.uploadBtnText}>{uploadingImages ? 'Uploading...' : '+ Add Images'}</Text>
+            </TouchableOpacity>
+            <Text style={styles.helperText}>Select one or more images (JPG/PNG/WebP). They will be uploaded and shown on the website.</Text>
+
+            {imageUrls.length > 0 && (
+              <View style={styles.imagesWrap}>
+                {imageUrls.map((url, idx) => (
+                  <View key={`${url}-${idx}`} style={styles.imageCard}>
+                    <Image source={{ uri: url }} style={styles.previewImage} />
+                    <TouchableOpacity style={styles.removeImageBtn} onPress={() => removeImage(url)}>
+                      <Text style={styles.removeImageText}>Remove</Text>
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </View>
+            )}
           </View>
         )}
       </View>
@@ -281,7 +329,7 @@ export default function AddProduct({ navigation }) {
       >
         <Text style={styles.buttonText}>Go to Billing</Text>
       </TouchableOpacity>
-      <View style={{ height: 30 }} />
+      <View style={{ height: 40 }} />
     </ScrollView>
   );
 }
@@ -290,10 +338,14 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
+    width: '100%',
+  },
+  contentContainer: {
     padding: 20,
     maxWidth: 800,
     alignSelf: 'center',
     width: '100%',
+    paddingBottom: 40,
   },
   header: {
     ...typography.headerLarge,
@@ -391,5 +443,49 @@ const styles = StyleSheet.create({
   },
   chipTextActive: {
     color: colors.white,
+  },
+  uploadBtn: {
+    backgroundColor: '#F7EDF2',
+    borderWidth: 1,
+    borderColor: colors.sakura,
+    borderStyle: 'dashed',
+    borderRadius: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    alignItems: 'center',
+  },
+  uploadBtnText: {
+    color: colors.sakura,
+    fontWeight: '700',
+    fontSize: 14,
+  },
+  imagesWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+    marginTop: 12,
+  },
+  imageCard: {
+    width: 110,
+  },
+  previewImage: {
+    width: 110,
+    height: 110,
+    borderRadius: 8,
+    backgroundColor: '#f3e8ee',
+  },
+  removeImageBtn: {
+    marginTop: 6,
+    backgroundColor: '#fff0f3',
+    borderRadius: 6,
+    paddingVertical: 6,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#f2ccd6',
+  },
+  removeImageText: {
+    color: '#b23a5a',
+    fontSize: 12,
+    fontWeight: '600',
   },
 });

@@ -14,8 +14,8 @@ const normalizeImageUrls = (value) => {
 };
 
 export const buildWebsiteProductPayload = (product) => {
-  const nameParts = [product.base_name, product.color, product.size].map(v => (v || '').trim()).filter(Boolean);
-  const name = nameParts.join(' ').trim() || product.base_name || 'Product';
+  // Website should show only the product name (not color/size appended)
+  const name = (product.base_name || '').trim() || 'Product';
   const imageUrls = normalizeImageUrls(product.image_urls || product.image_url || '');
   const sizes = normalizeList(product.sizes || product.size || '');
   const colors = normalizeList(product.colors || product.color || '');
@@ -31,6 +31,31 @@ export const buildWebsiteProductPayload = (product) => {
     image_url: imageUrls[0] || null,
     image_urls: imageUrls,
   };
+};
+
+export const uploadWebsiteImage = async (file) => {
+  if (!file) throw new Error('No file selected');
+  const allowed = ['image/jpeg', 'image/png', 'image/webp'];
+  if (file.type && !allowed.includes(file.type)) {
+    throw new Error('Use JPG, PNG or WebP photos.');
+  }
+  const maxBytes = 5 * 1024 * 1024;
+  if (file.size && file.size > maxBytes) {
+    throw new Error(`${file.name || 'Image'} is larger than 5 MB.`);
+  }
+
+  const ext = (file.name || 'jpg').split('.').pop().toLowerCase() || 'jpg';
+  const rand = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2);
+  const path = `${Date.now()}-${rand}.${ext}`;
+
+  const { error } = await websiteSupabase.storage
+    .from('product-images')
+    .upload(path, file, { contentType: file.type || 'image/jpeg' });
+
+  if (error) throw error;
+
+  const { data } = websiteSupabase.storage.from('product-images').getPublicUrl(path);
+  return data.publicUrl;
 };
 
 export const fetchWebsiteCategories = async () => {

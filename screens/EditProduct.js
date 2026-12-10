@@ -1,9 +1,9 @@
-﻿import { useState, useEffect } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Switch } from 'react-native';
+import { useState, useEffect } from 'react';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Switch, Image, Platform } from 'react-native';
 import { storage } from '../database/storageAdapter.cloud';
 import { showAlert, showConfirm } from '../utils/alerts';
 import { colors, typography } from '../constants/theme';
-import { fetchWebsiteCategories, syncProductToWebsite, deleteWebsiteProduct } from '../services/websiteCatalogSync';
+import { fetchWebsiteCategories, syncProductToWebsite, deleteWebsiteProduct, uploadWebsiteImage } from '../services/websiteCatalogSync';
 
 export default function EditProduct({ route, navigation }) {
   const { productId } = route.params;
@@ -25,7 +25,8 @@ export default function EditProduct({ route, navigation }) {
   const [sizes, setSizes] = useState('');
   const [colors, setColors] = useState('');
   const [description, setDescription] = useState('');
-  const [imageUrls, setImageUrls] = useState('');
+  const [imageUrls, setImageUrls] = useState([]);
+  const [uploadingImages, setUploadingImages] = useState(false);
   const [websiteProductId, setWebsiteProductId] = useState(null);
   const [websiteCategories, setWebsiteCategories] = useState([]);
   const [saving, setSaving] = useState(false);
@@ -42,6 +43,15 @@ export default function EditProduct({ route, navigation }) {
     } catch (e) {
       console.log('Could not load website categories:', e?.message || e);
     }
+  };
+
+  const normalizeImageList = (value, fallback) => {
+    if (Array.isArray(value)) return value.filter(Boolean);
+    if (typeof value === 'string' && value.trim()) {
+      return value.split(',').map(v => v.trim()).filter(Boolean);
+    }
+    if (fallback) return [fallback];
+    return [];
   };
 
   const loadProduct = async () => {
@@ -63,12 +73,51 @@ export default function EditProduct({ route, navigation }) {
         setSizes(Array.isArray(result.sizes) ? result.sizes.join(', ') : (result.sizes || ''));
         setColors(Array.isArray(result.colors) ? result.colors.join(', ') : (result.colors || ''));
         setDescription(result.description || '');
-        setImageUrls(Array.isArray(result.image_urls) ? result.image_urls.join(', ') : (result.image_url || ''));
+        setImageUrls(normalizeImageList(result.image_urls, result.image_url));
         setWebsiteProductId(result.website_product_id || null);
       }
     } catch (error) {
       showAlert('Error', error.message);
     }
+  };
+
+  const pickImages = async () => {
+    if (Platform.OS !== 'web') {
+      showAlert('Not supported', 'Image upload from device is currently supported on web.');
+      return;
+    }
+    try {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'image/jpeg,image/png,image/webp';
+      input.multiple = true;
+      input.onchange = async (e) => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        setUploadingImages(true);
+        try {
+          const uploaded = [];
+          for (const file of files) {
+            const url = await uploadWebsiteImage(file);
+            uploaded.push(url);
+          }
+          setImageUrls((prev) => [...prev, ...uploaded]);
+          showAlert('Success', `${uploaded.length} image(s) uploaded.`);
+        } catch (err) {
+          showAlert('Upload failed', err.message || 'Could not upload image');
+        } finally {
+          setUploadingImages(false);
+          input.value = '';
+        }
+      };
+      input.click();
+    } catch (err) {
+      showAlert('Error', err.message || 'Could not open file picker');
+    }
+  };
+
+  const removeImage = (url) => {
+    setImageUrls((prev) => prev.filter((u) => u !== url));
   };
 
   const handleUpdate = async () => {
@@ -145,7 +194,7 @@ export default function EditProduct({ route, navigation }) {
   const handleDeleteProduct = () => {
     showConfirm(
       'Delete Product?',
-      'Are you sure you want to delete ' + baseName + ' ' + color + ' ' + size + '?',
+      'Are you sure you want to delete ' + baseName + (color ? ' ' + color : '') + (size ? ' ' + size : '') + '?',
       async () => {
         try {
           // remove from website catalog too
@@ -177,7 +226,7 @@ export default function EditProduct({ route, navigation }) {
   }
 
   return (
-    <ScrollView style={styles.container}>
+    <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer} keyboardShouldPersistTaps="handled">
       <Text style={styles.header}>Edit Product</Text>
       <Text style={styles.sku}>SKU: {product.sku}</Text>
       {showOnWebsite && <Text style={styles.webBadge}>🌐 Shown on website</Text>}
@@ -273,7 +322,14 @@ export default function EditProduct({ route, navigation }) {
           </View>
           <Switch
             value={showOnWebsite}
-            onValueChange={setShowOnWebsite}
+            onValueChange={(val) => {
+              setShowOnWebsite(val);
+              if (val) {
+                if (!sizes && size) setSizes(size);
+                if (!colors && color) setColors(color);
+                if (!mrp && sellingPrice) setMrp(String(sellingPrice));
+              }
+            }}
             trackColor={{ false: colors.milkTea, true: colors.sakura }}
             thumbColor={showOnWebsite ? colors.white : '#f4f3f4'}
           />
@@ -336,16 +392,24 @@ export default function EditProduct({ route, navigation }) {
               multiline
             />
 
-            <Text style={styles.label}>Image URL(s) (comma separated)</Text>
-            <TextInput
-              style={[styles.input, styles.multiline]}
-              placeholder="https://...jpg, https://...jpg"
-              value={imageUrls}
-              onChangeText={setImageUrls}
-              multiline
-              autoCapitalize="none"
-            />
-            <Text style={styles.helperText}>Tip: upload images in the website admin and paste the image links here.</Text>
+            <Text style={styles.label}>Product Images</Text>
+            <TouchableOpacity style={styles.uploadBtn} onPress={pickImages} disabled={uploadingImages}>
+              <Text style={styles.uploadBtnText}>{uploadingImages ? 'Uploading...' : '+ Add Images'}</Text>
+            </TouchableOpacity>
+            <Text style={styles.helperText}>Select one or more images (JPG/PNG/WebP). They will be uploaded and shown on the website.</Text>
+
+            {imageUrls.length > 0 && (
+              <View style={styles.imagesWrap}>
+                {imageUrls.map((url, idx) => (
+                  <View key={`${url}-${idx}`} style={styles.imageCard}>
+                    <Image source={{ uri: url }} style={styles.previewImage} />
+                    <TouchableOpacity style={styles.removeImageBtn} onPress={() => removeImage(url)}>
+                      <Text style={styles.removeImageText}>Remove</Text>
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </View>
+            )}
           </View>
         )}
       </View>
@@ -368,6 +432,9 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
     padding: 20,
+  },
+  contentContainer: {
+    paddingBottom: 40,
   },
   header: {
     ...typography.headerLarge,
@@ -522,5 +589,49 @@ const styles = StyleSheet.create({
   },
   chipTextActive: {
     color: colors.white,
+  },
+  uploadBtn: {
+    backgroundColor: '#F7EDF2',
+    borderWidth: 1,
+    borderColor: colors.sakura,
+    borderStyle: 'dashed',
+    borderRadius: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    alignItems: 'center',
+  },
+  uploadBtnText: {
+    color: colors.sakura,
+    fontWeight: '700',
+    fontSize: 14,
+  },
+  imagesWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+    marginTop: 12,
+  },
+  imageCard: {
+    width: 110,
+  },
+  previewImage: {
+    width: 110,
+    height: 110,
+    borderRadius: 8,
+    backgroundColor: '#f3e8ee',
+  },
+  removeImageBtn: {
+    marginTop: 6,
+    backgroundColor: '#fff0f3',
+    borderRadius: 6,
+    paddingVertical: 6,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#f2ccd6',
+  },
+  removeImageText: {
+    color: '#b23a5a',
+    fontSize: 12,
+    fontWeight: '600',
   },
 });
