@@ -49,7 +49,7 @@ export default function ProductList({ navigation }) {
             {item.base_name} {item.color} {item.size}
           </Text>
           <Text style={styles.productSKU}>SKU: {item.sku}</Text>
-          {item.show_on_website ? <Text style={styles.webTag}>🌐 On Website</Text> : null}
+          {item.show_on_website ? <Text style={styles.webTag}>On Website</Text> : null}
           <Text style={styles.productPrice}>
             Selling Price: â‚¹{item.selling_price}
           </Text>
@@ -83,7 +83,7 @@ export default function ProductList({ navigation }) {
             style={styles.checkButton}
             onPress={() => navigation.navigate('InventoryCheck')}
           >
-            <Text style={styles.checkButtonText}>ðŸ” Quick Check</Text>
+            <Text style={styles.checkButtonText}>Quick Check</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -118,13 +118,13 @@ export default function ProductList({ navigation }) {
         style={styles.salesHistoryButton}
         onPress={() => navigation.navigate('SalesHistory')}
       >
-        <Text style={styles.floatingButtonText}>ðŸ“„ Sales</Text>
+        <Text style={styles.floatingButtonText}>Sales</Text>
       </TouchableOpacity>
       <TouchableOpacity 
         style={styles.bulkImportButton}
         onPress={() => navigation.navigate('BulkImport')}
         >
-        <Text style={styles.floatingButtonText}>ðŸ“Š Bulk Import</Text>
+        <Text style={styles.floatingButtonText}>Bulk Import</Text>
         </TouchableOpacity>
     </View>
   );
