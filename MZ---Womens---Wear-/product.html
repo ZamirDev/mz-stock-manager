@@ -1,180 +1,366 @@
 <!doctype html>
+
 <html lang="en">
+
 <head>
+
 <meta charset="UTF-8">
+
 <meta name="viewport" content="width=device-width, initial-scale=1">
+
 <title>Product | M&Z Women's Wear</title>
+
 <meta name="description" content="Product details - M&Z Women's Wear">
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
+
 :root{
+
   --bg:#f7f7f7; --white:#ffffff; --ink:#222222; --muted:#777777; --border:#e8e8e8;
+
   --rose:#a94d70; --rose-dark:#873653; --soft-rose:#f8edf1; --green:#16834a; --card:#ffffff; --input:#ffffff;
+
 }
+
 body.dark{
+
   --bg:#171316; --white:#1f191d; --ink:#f3ecef; --muted:#c9bcc2; --border:#3a2e35;
+
   --rose:#e08ab0; --rose-dark:#f0a8c6; --soft-rose:#2a2026; --green:#5fd08f; --card:#211a1f; --input:#2a2127;
+
 }
+
 *{box-sizing:border-box}
+
 body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--ink)}
+
 a{text-decoration:none;color:inherit}
+
 .top-header{background:var(--white);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20}
+
 .header-inner{max-width:1450px;margin:auto;padding:14px 4%;display:flex;align-items:center;gap:16px;justify-content:space-between}
+
 .logo{font-size:23px;font-weight:900;letter-spacing:1px;color:var(--ink)}
+
 .logo span{color:var(--rose)}
+
 .header-actions{display:flex;gap:10px;align-items:center}
+
 .btn-link{border:1px solid #e5b8cb;background:#fff;color:var(--rose-dark);border-radius:6px;padding:10px 14px;font-size:12px;font-weight:800;cursor:pointer}
+
 body.dark .btn-link{background:#2a2127;color:var(--rose);border-color:#5a3e4c}
+
 .wrap{max-width:1200px;margin:0 auto;padding:24px 4% 60px}
+
 .back-link{display:inline-flex;align-items:center;gap:8px;color:var(--rose);font-weight:800;margin-bottom:18px}
+
 .product-page-inner{display:grid;grid-template-columns:1.05fr .95fr;gap:28px;align-items:start}
+
 .gallery{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px}
+
 .main-img{width:100%;max-height:78vh;aspect-ratio:3/4;object-fit:contain;object-position:center;background:#f6f1f3;border-radius:10px;display:block}
+
 .thumbs{display:flex;gap:8px;margin-top:10px;overflow:auto;padding-bottom:4px}
+
 .thumbs img{width:72px;height:90px;object-fit:cover;border-radius:8px;border:2px solid transparent;cursor:pointer;flex:0 0 auto;background:#eee}
+
 .thumbs img.active{border-color:var(--rose)}
+
 .info{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px}
+
 .category{font-size:12px;color:var(--rose);font-weight:800;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+
 .name{font-size:32px;line-height:1.15;margin:0 0 12px;color:var(--ink);font-weight:800}
+
 .price-row{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+
 .price{font-size:30px;font-weight:900;color:var(--ink)}
+
 .mrp{font-size:16px;color:#999;text-decoration:line-through}
+
 .meta{margin:10px 0;font-size:14px;color:var(--ink);line-height:1.7}
+
 .meta span{color:var(--muted)}
+
 .desc{font-size:14px;line-height:1.8;color:var(--muted);margin:14px 0 18px;white-space:pre-wrap}
+
 .actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+
 .pm-btn{padding:14px 18px;border-radius:8px;font-weight:800;font-size:14px;cursor:pointer;border:1px solid var(--rose);display:inline-block}
+
 .pm-btn.primary{background:var(--rose);color:#fff}
+
 .pm-btn.secondary{background:transparent;color:var(--rose)}
+
 .pm-btn.disabled{background:#999;border-color:#999;color:#fff;pointer-events:none}
+
 .oos-badge{display:inline-block;background:#b23a48;color:#fff;font-size:11px;font-weight:800;padding:7px 10px;border-radius:4px}
+
 body.dark .oos-badge{background:#cf5a6a}
+
 .status{padding:50px 20px;text-align:center;color:var(--muted);background:var(--card);border:1px solid var(--border);border-radius:12px}
+
 @media(max-width:900px){.product-page-inner{grid-template-columns:1fr}.name{font-size:26px}}
+
 </style>
+
 </head>
+
 <body>
+
 <header class="top-header">
+
   <div class="header-inner">
+
     <a class="logo" href="./">M&Z <span>Women's Wear</span></a>
+
     <div class="header-actions">
+
       <a class="btn-link" href="./">Back to shop</a>
+
       <button type="button" class="btn-link" id="theme-toggle" onclick="toggleTheme()">Dark mode</button>
+
     </div>
+
   </div>
+
 </header>
 
+
+
 <main class="wrap">
+
   <a class="back-link" href="./">? Back to products</a>
+
   <div id="status" class="status">Loading product...</div>
 
+
+
   <div id="product" class="product-page-inner" style="display:none">
+
     <div class="gallery">
+
       <img id="main-img" class="main-img" src="" alt="Product image">
+
       <div id="thumbs" class="thumbs"></div>
+
     </div>
+
     <div class="info">
+
       <div class="category" id="p-category"></div>
+
       <h1 class="name" id="p-name"></h1>
+
       <div class="price-row">
+
         <div class="price" id="p-price"></div>
+
         <div class="mrp" id="p-mrp" style="display:none"></div>
+
         <div id="p-stock"></div>
+
       </div>
+
       <div class="meta" id="p-sizes" style="display:none"></div>
+
       <div class="meta" id="p-colors" style="display:none"></div>
+
       <div class="desc" id="p-desc"></div>
+
       <div class="actions">
+
         <a id="p-wa" class="pm-btn primary" href="#" target="_blank" rel="noopener">Order on WhatsApp</a>
+
         <a class="pm-btn secondary" href="./">Back to shop</a>
+
       </div>
+
+      <div style="margin-top:18px">
+
+        <a href="https://share.google/4TzSF5QXIOsRI0aeU" target="_blank" rel="noopener" class="pm-btn secondary" style="display:inline-block">Leave a Google Review</a>
+
+      </div>
+
     </div>
+
   </div>
+
 </main>
 
+
+
 <script>
+
 (() => {
+
   const MZ_SUPABASE_URL = "https://apohhgoopkizrvrzzymv.supabase.co";
+
   const MZ_SUPABASE_KEY = "sb_publishable_SRMZ4puH9mRgWIoVwc0vhg_aPQPrp6i";
+
   const MZ_WHATSAPP = "919727720735";
+
   const db = window.supabase.createClient(MZ_SUPABASE_URL, MZ_SUPABASE_KEY);
+
   const $ = (id) => document.getElementById(id);
 
+
+
   function initTheme(){
+
     let saved = null; try { saved = localStorage.getItem('mz_theme'); } catch(e) {}
+
     const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+
     const on = saved ? saved === 'dark' : prefersDark;
+
     document.body.classList.toggle('dark', on);
+
     document.documentElement.style.colorScheme = on ? 'dark' : 'light';
+
     const btn = $('theme-toggle'); if (btn) btn.textContent = on ? 'Light mode' : 'Dark mode';
+
   }
+
   window.toggleTheme = function(){
+
     const on = !document.body.classList.contains('dark');
+
     document.body.classList.toggle('dark', on);
+
     document.documentElement.style.colorScheme = on ? 'dark' : 'light';
+
     try { localStorage.setItem('mz_theme', on ? 'dark' : 'light'); } catch(e) {}
+
     const btn = $('theme-toggle'); if (btn) btn.textContent = on ? 'Light mode' : 'Dark mode';
+
   };
+
   initTheme();
+
   document.addEventListener('DOMContentLoaded', initTheme);
 
+
+
   function esc(v){ return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
   function getImages(p){
+
     const imgs = Array.isArray(p.image_urls) ? p.image_urls.filter(Boolean) : [];
+
     if (imgs.length) return imgs;
+
     return p.image_url ? [p.image_url] : [];
+
   }
+
   function setMain(url, el){
+
     $('main-img').src = url;
+
     document.querySelectorAll('#thumbs img').forEach(img => img.classList.remove('active'));
+
     if (el) el.classList.add('active');
+
   }
+
   window.setMain = setMain;
 
+
+
   async function load(){
+
     const params = new URLSearchParams(window.location.search);
+
     const id = params.get('product') || params.get('id');
+
     if (!id) { $('status').textContent = 'Product not found.'; return; }
+
     const { data, error } = await db.from('products').select('*').eq('id', id).maybeSingle();
+
     if (error) { $('status').textContent = 'Could not load product. Please refresh.'; console.error(error); return; }
+
     if (!data) { $('status').textContent = 'Product not found.'; return; }
 
+
+
     const p = data;
+
     document.title = `${p.name || 'Product'} | M&Z Women's Wear`;
+
     const images = getImages(p);
+
     const main = $('main-img');
+
     main.src = images[0] || '';
+
     main.alt = p.name || 'Product';
+
     main.style.display = images[0] ? 'block' : 'none';
+
     $('thumbs').innerHTML = images.map((url,i)=>`<img src="${esc(url)}" alt="Photo ${i+1}" class="${i===0?'active':''}" onclick="setMain('${esc(url)}', this)">`).join('');
 
+
+
     $('p-category').textContent = (p.category || '') + (p.subcategory ? ' / ' + p.subcategory : '');
+
     $('p-name').textContent = p.name || '';
-    $('p-price').textContent = '?' + Number(p.price || 0).toLocaleString('en-IN');
-    const mrp = (p.mrp && Number(p.mrp) > Number(p.price)) ? '?' + Number(p.mrp).toLocaleString('en-IN') : '';
+
+    $('p-price').textContent = '₹' + Number(p.price || 0).toLocaleString('en-IN');
+
+    const mrp = (p.mrp && Number(p.mrp) > Number(p.price)) ? '₹' + Number(p.mrp).toLocaleString('en-IN') : '';
+
     $('p-mrp').textContent = mrp; $('p-mrp').style.display = mrp ? 'inline' : 'none';
 
+
+
     const out = (p.in_stock === false) || (p.stock_qty !== undefined && p.stock_qty !== null && Number(p.stock_qty) <= 0);
+
     $('p-stock').innerHTML = out ? '<span class="oos-badge">Not available right now</span>' : '';
 
+
+
     const sizes = Array.isArray(p.sizes) ? p.sizes.join(', ') : (p.sizes || '');
+
     const colors = Array.isArray(p.colors) ? p.colors.join(', ') : (p.colors || '');
+
     $('p-sizes').innerHTML = sizes ? `<span>Sizes:</span> ${esc(sizes)}` : '';
+
     $('p-colors').innerHTML = colors ? `<span>Colours:</span> ${esc(colors)}` : '';
+
     $('p-sizes').style.display = sizes ? 'block' : 'none';
+
     $('p-colors').style.display = colors ? 'block' : 'none';
+
     $('p-desc').textContent = p.description || '';
 
+
+
     const msg = encodeURIComponent(`Hi M&Z Women's Wear, I want to order:\n${p.name || ''}${sizes ? '\nSize: ' + sizes : ''}${colors ? '\nColour: ' + colors : ''}`);
+
     const wa = $('p-wa');
+
     wa.href = `https://wa.me/${MZ_WHATSAPP}?text=${msg}`;
+
     if (out) { wa.textContent = 'Currently unavailable'; wa.classList.add('disabled'); wa.removeAttribute('href'); }
 
+
+
     $('status').style.display = 'none';
+
     $('product').style.display = 'grid';
+
   }
+
   load();
+
 })();
+
 </script>
+
 </body>
+
 </html>
+
