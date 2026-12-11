@@ -44,6 +44,13 @@ body{
   background:var(--bg);
   color:var(--ink);
 }
+body.dark .top-header, body.dark .category-nav, body.dark .products-wrap, body.dark .site-footer { background: var(--white); }
+body.dark .mz-product-gallery, body.dark .mz-gallery { background:#2a2328; }
+body.dark .mz-no-image { background:#2a2328; color:#b9aeb5; }
+body.dark .search-area input{ background:var(--input); color:var(--ink); border-color:var(--border); }
+body.dark .contact-pill{ background:#2a2127; color:var(--ink); border-color:var(--border); }
+body.dark .hero-side{ background:#3a2230; }
+body.dark .no-results{ background:var(--card); }
 
 button,input{font:inherit}
 
@@ -210,6 +217,20 @@ body.dark .oos-badge{ background:#cf5a6a; color:#fff; }
   .pm-name{ font-size:24px; }
 }
 
+/* PRODUCT DETAIL PAGE (separate view) */
+.product-page{ display:none; max-width:1450px; margin:0 auto; padding:28px 4% 60px; }
+.product-page.show{ display:block; }
+.catalog-page.hidden{ display:none; }
+.back-link{ display:inline-flex; align-items:center; gap:8px; color:var(--rose); text-decoration:none; font-weight:800; margin-bottom:18px; cursor:pointer; background:none; border:0; padding:0; font-size:14px; }
+.product-page-inner{ display:grid; grid-template-columns:1.1fr 1fr; gap:30px; align-items:start; }
+.product-page-gallery{ background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; }
+.pp-main{ width:100%; max-height:78vh; aspect-ratio:3/4; object-fit:contain; object-position:center; border-radius:10px; background:#f6f1f3; display:block; }
+.pp-thumbs{ display:flex; gap:8px; margin-top:10px; overflow:auto; padding-bottom:4px; }
+.pp-thumbs img{ width:72px; height:90px; object-fit:cover; border-radius:8px; border:2px solid transparent; cursor:pointer; flex:0 0 auto; }
+.pp-thumbs img.active{ border-color:var(--rose); }
+.product-page-info{ background:var(--card); border:1px solid var(--border); border-radius:12px; padding:24px; }
+@media(max-width:900px){ .product-page-inner{ grid-template-columns:1fr; } }
+
 /* CATEGORY NAVIGATION */
 
 .category-nav{
@@ -370,24 +391,11 @@ main{
   gap:16px;
 }
 
-.mz-product{
-  background:var(--white);
-  border:1px solid var(--border);
-  border-radius:5px;
-  overflow:hidden;
-  min-width:0;
-  display:flex;
-  flex-direction:column;
-  transition:box-shadow .2s,border-color .2s;
-}
-
-.mz-product:hover{
-  border-color:#d6c2ca;
-  box-shadow:0 5px 18px #0000000c;
-}
+.mz-product{ display:contents; }
 
 /* PRODUCT IMAGE GALLERY */
 
+.mz-product-gallery,
 .mz-gallery{
   position:relative;
   width:100%;
@@ -400,18 +408,22 @@ main{
   scrollbar-width:none;
   -webkit-overflow-scrolling:touch;
 }
-
+.mz-product-gallery::-webkit-scrollbar,
 .mz-gallery::-webkit-scrollbar{display:none}
 
+.mz-product-image,
 .mz-gallery img{
   width:100%;
+  min-width:100%;
   height:100%;
   flex:0 0 100%;
   object-fit:cover;
+  object-position:center 20%;
   scroll-snap-align:start;
   display:block;
 }
 
+.mz-product-count,
 .mz-gallery-count{
   position:absolute;
   right:9px;
@@ -422,6 +434,7 @@ main{
   font-size:10px;
   border-radius:20px;
   pointer-events:none;
+  z-index:2;
 }
 
 .mz-no-image{
@@ -429,10 +442,36 @@ main{
   display:flex;
   align-items:center;
   justify-content:center;
-  background:#f4f0f1;
-  color:#aaa;
+  background:#f3eded;
+  color:#999;
   font-size:13px;
+  padding:20px;
+  text-align:center;
 }
+
+.product-card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:8px;
+  overflow:hidden;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  transition:box-shadow .2s,border-color .2s,transform .15s;
+}
+.product-card:hover{ border-color:#d6c2ca; box-shadow:0 8px 24px rgba(0,0,0,.08); transform:translateY(-1px); }
+body.dark .product-card:hover{ box-shadow:0 8px 24px rgba(0,0,0,.35); }
+.mz-product-info{ padding:14px; display:flex; flex-direction:column; gap:6px; }
+.mz-product-name{ margin:0; font-size:16px; line-height:1.35; color:var(--ink); font-weight:700; }
+.mz-price-row{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.mz-price{ font-size:20px; font-weight:900; color:var(--ink); }
+.mz-mrp{ font-size:13px; color:#999; text-decoration:line-through; }
+.mz-product-details{ font-size:12px; color:var(--muted); min-height:16px; line-height:1.5; }
+.mz-order-button{
+  margin-top:8px; display:inline-block; text-align:center; background:var(--rose); color:#fff; text-decoration:none;
+  padding:11px 12px; border-radius:6px; font-size:13px; font-weight:800; border:0;
+}
+.mz-order-button:hover{ background:var(--rose-dark); }
 
 /* PRODUCT DETAILS */
 
@@ -694,7 +733,8 @@ footer a{
 
 <!-- PRODUCTS -->
 
-<main>
+<main class="products-wrap" id="shop">
+  <div id="catalog-page" class="catalog-page">
 
   <div class="collection-heading">
     <div>
@@ -715,6 +755,33 @@ footer a{
     <h3 id="no-results-title">No products found</h3>
     <p id="no-results-description">Try another search or browse a different category.</p>
   </div>
+  </div>
+
+  <section id="product-page" class="product-page" aria-label="Product details">
+    <button type="button" class="back-link" onclick="closeProductPage()">? Back to products</button>
+    <div class="product-page-inner">
+      <div class="product-page-gallery">
+        <img id="pp-main-image" class="pp-main" src="" alt="Product image">
+        <div class="pp-thumbs" id="pp-thumbs"></div>
+      </div>
+      <div class="product-page-info">
+        <div class="pm-category" id="pp-category"></div>
+        <h1 class="pm-name" id="pp-name"></h1>
+        <div class="pm-price-row">
+          <div class="pm-price" id="pp-price"></div>
+          <div class="pm-mrp" id="pp-mrp" style="display:none"></div>
+          <div id="pp-stock-badge"></div>
+        </div>
+        <div class="pm-meta" id="pp-sizes" style="display:none"></div>
+        <div class="pm-meta" id="pp-colors" style="display:none"></div>
+        <div class="pm-desc" id="pp-desc"></div>
+        <div class="pm-actions">
+          <a id="pp-whatsapp" class="pm-btn primary" href="#" target="_blank" rel="noopener">Order on WhatsApp</a>
+          <button type="button" class="pm-btn secondary" onclick="closeProductPage()">Back to shop</button>
+        </div>
+      </div>
+    </div>
+  </section>
 
 </main>
 
@@ -1163,7 +1230,7 @@ function mzProductHTML(product){
 
   return `
 
-    <article class="product-card ${outOfStock ? 'out-of-stock' : ''}" onclick="openProductModal('${mzSafe(String(product.id))}')" role="button" tabindex="0">
+    <article class="product-card ${outOfStock ? 'out-of-stock' : ''}" onclick="openProductModal('${mzSafe(String(product.id))}')" onkeypress="if(event.key==='Enter')openProductModal('${mzSafe(String(product.id))}')" role="button" tabindex="0">
 
       ${gallery}
 
@@ -1488,29 +1555,8 @@ async function loadMZProducts(){
     renderProducts();
 
     /* OPEN A SHARED PRODUCT LINK */
+    openProductFromHash();
 
-    if(window.location.hash.startsWith("#product-")){
-
-      const targetId = decodeURIComponent(
-        window.location.hash.substring(1)
-      );
-
-      setTimeout(function(){
-
-        const target = document.getElementById(targetId);
-
-        if(target){
-
-          target.scrollIntoView({
-            behavior:"smooth",
-            block:"center"
-          });
-
-        }
-
-      },400);
-
-    }
 
   }catch(error){
 
@@ -1599,11 +1645,121 @@ function setLang(language){
 
 }
 
+
+/* =====================================
+   DARK MODE
+===================================== */
+function initTheme(){
+  let saved = null;
+  try { saved = localStorage.getItem('mz_theme'); } catch(e) {}
+  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const on = saved ? saved === 'dark' : prefersDark;
+  document.body.classList.toggle('dark', on);
+  document.documentElement.style.colorScheme = on ? 'dark' : 'light';
+  const btn = document.getElementById('theme-toggle');
+  if (btn) btn.textContent = on ? 'Light mode' : 'Dark mode';
+}
+function toggleTheme(){
+  const on = !document.body.classList.contains('dark');
+  document.body.classList.toggle('dark', on);
+  document.documentElement.style.colorScheme = on ? 'dark' : 'light';
+  try { localStorage.setItem('mz_theme', on ? 'dark' : 'light'); } catch(e) {}
+  const btn = document.getElementById('theme-toggle');
+  if (btn) btn.textContent = on ? 'Light mode' : 'Dark mode';
+}
+document.addEventListener('DOMContentLoaded', initTheme);
+
+/* =====================================
+   PRODUCT DETAIL PAGE (separate view via hash)
+===================================== */
+function openProductModal(productId){
+  window.location.href = 'product.html?product=' + encodeURIComponent(String(productId));
+}
+function getProductIdFromHash(){
+  const qs = new URLSearchParams(window.location.search || '');
+  if (qs.get('product')) return qs.get('product');
+  const h = (window.location.hash || '').replace(/^#/, '');
+  if (!h) return null;
+  if (h.startsWith('product=')) return decodeURIComponent(h.slice('product='.length));
+  if (h.startsWith('product-')) return decodeURIComponent(h.slice('product-'.length));
+  const params = new URLSearchParams(h);
+  if (params.get('product')) return params.get('product');
+  return null;
+}
+function showCatalogPage(){
+  const catalog = document.getElementById('catalog-page');
+  const page = document.getElementById('product-page');
+  if (catalog) catalog.classList.remove('hidden');
+  if (page) page.classList.remove('show');
+}
+function closeProductPage(){
+  history.pushState('', document.title, window.location.pathname);
+  showCatalogPage();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function setProductPageImage(url, el){
+  const main = document.getElementById('pp-main-image');
+  if (main) main.src = url;
+  document.querySelectorAll('#pp-thumbs img').forEach(img => img.classList.remove('active'));
+  if (el) el.classList.add('active');
+}
+function renderProductPage(product){
+  const images = mzGetImages(product);
+  const main = document.getElementById('pp-main-image');
+  const thumbs = document.getElementById('pp-thumbs');
+  const firstImg = images[0] || '';
+  if (main) { main.src = firstImg; main.alt = product.name || 'Product'; main.style.display = firstImg ? 'block' : 'none'; }
+  if (thumbs) {
+    thumbs.innerHTML = images.map((url, i) => `<img src="${mzSafe(url)}" alt="Photo ${i+1}" class="${i===0?'active':''}" onclick="setProductPageImage('${mzSafe(url)}', this)">`).join('');
+  }
+  const cat = mzCategoryName(product.category || '') + (product.subcategory ? ' / ' + product.subcategory : '');
+  document.getElementById('pp-category').textContent = cat;
+  document.getElementById('pp-name').textContent = product.name || '';
+  document.getElementById('pp-price').textContent = '?' + Number(product.price || 0).toLocaleString('en-IN');
+  const mrp = (product.mrp && Number(product.mrp) > Number(product.price)) ? ('?' + Number(product.mrp).toLocaleString('en-IN')) : '';
+  const mrpEl = document.getElementById('pp-mrp');
+  mrpEl.textContent = mrp; mrpEl.style.display = mrp ? 'inline' : 'none';
+  const out = (product.in_stock === false) || (product.stock_qty !== undefined && product.stock_qty !== null && Number(product.stock_qty) <= 0);
+  document.getElementById('pp-stock-badge').innerHTML = out ? '<span class="oos-badge">Not available right now</span>' : '';
+  const sizes = Array.isArray(product.sizes) ? product.sizes.join(', ') : (product.sizes || '');
+  const colors = Array.isArray(product.colors) ? product.colors.join(', ') : (product.colors || '');
+  const sizesEl = document.getElementById('pp-sizes');
+  const colorsEl = document.getElementById('pp-colors');
+  sizesEl.innerHTML = sizes ? `<span>Sizes:</span> ${mzSafe(sizes)}` : '';
+  colorsEl.innerHTML = colors ? `<span>Colours:</span> ${mzSafe(colors)}` : '';
+  sizesEl.style.display = sizes ? 'block' : 'none';
+  colorsEl.style.display = colors ? 'block' : 'none';
+  document.getElementById('pp-desc').textContent = product.description || '';
+  const message = encodeURIComponent(`Hi M&Z Women's Wear, I want to order:\n${product.name || ''}${sizes ? '\nSize: ' + sizes : ''}${colors ? '\nColour: ' + colors : ''}`);
+  const wa = document.getElementById('pp-whatsapp');
+  wa.href = `https://wa.me/${MZ_WHATSAPP}?text=${message}`;
+  if (out) {
+    wa.textContent = 'Currently unavailable';
+    wa.style.pointerEvents = 'none'; wa.style.opacity = '0.6'; wa.style.background = '#999'; wa.style.borderColor = '#999';
+  } else {
+    wa.textContent = 'Order on WhatsApp';
+    wa.style.pointerEvents = ''; wa.style.opacity = ''; wa.style.background = ''; wa.style.borderColor = '';
+  }
+  const catalog = document.getElementById('catalog-page');
+  const page = document.getElementById('product-page');
+  if (catalog) catalog.classList.add('hidden');
+  if (page) page.classList.add('show');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function openProductFromHash(){
+  const id = getProductIdFromHash();
+  if (!id) { showCatalogPage(); return; }
+  const product = allProducts.find(p => String(p.id) === String(id));
+  if (product) renderProductPage(product);
+}
+window.addEventListener('hashchange', openProductFromHash);
+
 /* =====================================
    START WEBSITE
 ===================================== */
 
-loadMZProducts();
+initTheme();
+loadMZProducts().then(()=>{ try{ openProductFromHash(); }catch(e){ console.error(e);} });
 
 </script>
 
