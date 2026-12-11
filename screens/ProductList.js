@@ -85,6 +85,13 @@ export default function ProductList({ navigation }) {
           >
             <Text style={styles.checkButtonText}>Quick Check</Text>
           </TouchableOpacity>
+
+        <TouchableOpacity 
+          style={[styles.checkButton, { marginLeft: 10 }]}
+          onPress={() => navigation.navigate('CategoryManager')}
+        >
+          <Text style={styles.checkButtonText}>Categories</Text>
+        </TouchableOpacity>
         </View>
       </View>
 

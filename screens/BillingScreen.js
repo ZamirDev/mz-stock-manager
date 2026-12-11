@@ -15,6 +15,8 @@ export default function BillingScreen({ navigation }) {
   const [discount, setDiscount] = useState('0');
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
+  const [customerBirthday, setCustomerBirthday] = useState('');
+  const [customerAnniversary, setCustomerAnniversary] = useState('');
   const [saleType, setSaleType] = useState('In-Shop'); // Default to In-Shop
   const [paymentMethod, setPaymentMethod] = useState('Cash');
 
@@ -131,7 +133,9 @@ export default function BillingScreen({ navigation }) {
         subtotal,
         discountAmount,
         total,
-        `${saleType} - ${paymentMethod}` // Combines both
+        `${saleType} - ${paymentMethod}`, // Combines both
+        customerBirthday || null,
+        customerAnniversary || null
       );
 
       const saleId = saleResult.lastInsertRowId;
@@ -148,6 +152,20 @@ export default function BillingScreen({ navigation }) {
 
         // Deduct stock
         await storage.deductStock(item.id, item.quantity);
+
+        // Best-effort: sync stock status to website (marks unavailable when out of stock)
+        try {
+          const fresh = await storage.getProductById(item.id);
+          const newStock = Math.max(0, (item.current_stock || 0) - item.quantity);
+          if (fresh && fresh.show_on_website) {
+            const { syncProductToWebsite } = require('../services/websiteCatalogSync');
+            await syncProductToWebsite({ ...fresh, current_stock: newStock }, async (websiteProductId) => {
+              try { await storage.updateProduct(item.id, { website_product_id: websiteProductId }); } catch (e) {}
+            });
+          }
+        } catch (syncErr) {
+          console.log('Website stock sync skipped:', syncErr?.message || syncErr);
+        }
       }
 
       showAlert(
@@ -160,6 +178,8 @@ export default function BillingScreen({ navigation }) {
             setDiscount('0');
             setCustomerPhone('');
             setCustomerEmail('');
+            setCustomerBirthday('');
+            setCustomerAnniversary('');
             setSaleType('In-Shop');
             loadProducts();
           }}
@@ -169,6 +189,8 @@ export default function BillingScreen({ navigation }) {
             setDiscount('0');
             setCustomerPhone('');
             setCustomerEmail('');
+            setCustomerBirthday('');
+            setCustomerAnniversary('');
             setSaleType('In-Shop');
             setPaymentMethod('Cash');
             loadProducts();
@@ -196,6 +218,8 @@ export default function BillingScreen({ navigation }) {
         createdAt: new Date().toISOString(),
         customerPhone,
         customerEmail,
+        customerBirthday,
+        customerAnniversary,
         totalAmount: subtotal,
         gstAmount: discountAmount,
         grandTotal: total,
@@ -255,6 +279,40 @@ export default function BillingScreen({ navigation }) {
           keyboardType="email-address"
           autoCapitalize="none"
         />
+
+        <Text style={styles.customerFieldLabel}>Birthday (optional)</Text>
+        {Platform.OS === 'web' ? (
+          <input
+            type="date"
+            value={customerBirthday}
+            onChange={(e) => setCustomerBirthday(e.target.value)}
+            style={{ border: '1px solid #D9B8A8', borderRadius: 8, padding: 10, fontSize: 14, marginBottom: 8, width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', background: '#fff' }}
+          />
+        ) : (
+          <TextInput
+            style={styles.customerInput}
+            placeholder="Birthday (YYYY-MM-DD)"
+            value={customerBirthday}
+            onChangeText={setCustomerBirthday}
+          />
+        )}
+
+        <Text style={styles.customerFieldLabel}>Anniversary (optional)</Text>
+        {Platform.OS === 'web' ? (
+          <input
+            type="date"
+            value={customerAnniversary}
+            onChange={(e) => setCustomerAnniversary(e.target.value)}
+            style={{ border: '1px solid #D9B8A8', borderRadius: 8, padding: 10, fontSize: 14, marginBottom: 8, width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', background: '#fff' }}
+          />
+        ) : (
+          <TextInput
+            style={styles.customerInput}
+            placeholder="Anniversary (YYYY-MM-DD)"
+            value={customerAnniversary}
+            onChangeText={setCustomerAnniversary}
+          />
+        )}
         
       </View>
       {/* Sale Type Selection */}
@@ -510,6 +568,13 @@ const styles = StyleSheet.create({
     ...typography.headerSmall,
     color: colors.sakura,
     marginBottom: 8,
+  },
+  customerFieldLabel: {
+    fontSize: 12,
+    color: colors.darkChocolate,
+    marginBottom: 4,
+    marginTop: 2,
+    fontWeight: '600',
   },
   customerInput: {
     backgroundColor: colors.white,

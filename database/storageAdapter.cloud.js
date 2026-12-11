@@ -1,7 +1,7 @@
 ﻿import { supabase } from './supabase';
 
 const WEBSITE_FIELDS = [
-  'category', 'mrp', 'description', 'image_url', 'image_urls', 'sizes', 'colors',
+  'category', 'subcategory', 'mrp', 'description', 'image_url', 'image_urls', 'sizes', 'colors',
   'show_on_website', 'website_product_id'
 ];
 
@@ -186,21 +186,31 @@ export const storage = {
   },
 
   // Sales
-  insertSale: async (invoiceNo, customerPhone, customerEmail, totalAmount, discountAmount, grandTotal, saleType) => {
-    const { data, error } = await supabase
+  insertSale: async (invoiceNo, customerPhone, customerEmail, totalAmount, discountAmount, grandTotal, saleType, customerBirthday = null, customerAnniversary = null) => {
+    const payload = {
+      invoice_no: invoiceNo,
+      customer_name: customerPhone ? 'Customer' : null,
+      customer_phone: customerPhone || null,
+      customer_email: customerEmail || null,
+      total_amount: totalAmount,
+      gst_amount: discountAmount,
+      grand_total: grandTotal,
+      payment_method: saleType,
+      customer_birthday: customerBirthday || null,
+      customer_anniversary: customerAnniversary || null,
+    };
+    let { data, error } = await supabase
       .from('sales')
-      .insert({
-        invoice_no: invoiceNo,
-        customer_name: customerPhone ? 'Customer' : null,
-        customer_phone: customerPhone,
-        customer_email: customerEmail,
-        total_amount: totalAmount,
-        gst_amount: discountAmount,
-        grand_total: grandTotal,
-        payment_method: saleType
-      })
+      .insert(payload)
       .select()
       .single();
+
+    // Fallback if birthday/anniversary columns don't exist yet
+    if (error && String(error.message || '').toLowerCase().includes('column')) {
+      const { customer_birthday, customer_anniversary, ...base } = payload;
+      const retry = await supabase.from('sales').insert(base).select().single();
+      data = retry.data; error = retry.error;
+    }
 
     if (error) throw error;
     return { lastInsertRowId: data.id };

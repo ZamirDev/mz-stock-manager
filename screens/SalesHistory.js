@@ -69,6 +69,13 @@ export default function SalesHistory({ navigation }) {
           <Text style={styles.customerLabel}>📧 {item.customer_email}</Text>
         </View>
       )}
+      {(item.customer_birthday || item.customer_anniversary) && (
+        <View style={styles.customerInfo}>
+          <Text style={styles.customerLabel}>
+            {item.customer_birthday ? `🎂 ${item.customer_birthday}` : ''}{item.customer_birthday && item.customer_anniversary ? '  ' : ''}{item.customer_anniversary ? `💍 ${item.customer_anniversary}` : ''}
+          </Text>
+        </View>
+      )}
       <View style={styles.saleTypeRow}>
         <View style={styles.saleTypeTag}>
           <Text style={styles.saleTypeText}>
@@ -113,6 +120,18 @@ export default function SalesHistory({ navigation }) {
             <View style={styles.detailRow}>
               <Text style={styles.detailLabel}>Email:</Text>
               <Text style={styles.detailValue}>{selectedSale.customer_email}</Text>
+            </View>
+          )}
+          {selectedSale.customer_birthday && (
+            <View style={styles.detailRow}>
+              <Text style={styles.detailLabel}>Birthday:</Text>
+              <Text style={styles.detailValue}>{String(selectedSale.customer_birthday).slice(0,10)}</Text>
+            </View>
+          )}
+          {selectedSale.customer_anniversary && (
+            <View style={styles.detailRow}>
+              <Text style={styles.detailLabel}>Anniversary:</Text>
+              <Text style={styles.detailValue}>{String(selectedSale.customer_anniversary).slice(0,10)}</Text>
             </View>
           )}
           

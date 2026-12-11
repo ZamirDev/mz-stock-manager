@@ -18,6 +18,21 @@
   --rose-dark:#873653;
   --soft-rose:#f8edf1;
   --green:#16834a;
+  --card:#ffffff;
+  --input:#ffffff;
+}
+body.dark{
+  --bg:#171316;
+  --white:#1f191d;
+  --ink:#f3ecef;
+  --muted:#c9bcc2;
+  --border:#3a2e35;
+  --rose:#e08ab0;
+  --rose-dark:#f0a8c6;
+  --soft-rose:#2a2026;
+  --green:#5fd08f;
+  --card:#211a1f;
+  --input:#2a2127;
 }
 
 *{box-sizing:border-box}
@@ -129,6 +144,70 @@ button,input{font:inherit}
   background:var(--rose);
   color:white;
   border-color:var(--rose);
+}
+
+.theme-toggle{
+  border:1px solid #e5b8cb;
+  background:#fff;
+  color:var(--rose-dark);
+  border-radius:6px;
+  padding:8px 12px;
+  font-size:12px;
+  font-weight:800;
+  cursor:pointer;
+  white-space:nowrap;
+}
+body.dark .theme-toggle{ background:#2a2127; color:var(--rose); border-color:#5a3e4c; }
+
+.product-card{ cursor:pointer; }
+.product-card.out-of-stock .mz-product-image{ filter: grayscale(0.15); }
+.oos-badge{
+  display:inline-block;
+  background:#b23a48;
+  color:#fff;
+  font-size:11px;
+  font-weight:800;
+  padding:6px 10px;
+  border-radius:4px;
+  letter-spacing:.2px;
+}
+body.dark .oos-badge{ background:#cf5a6a; color:#fff; }
+
+.product-modal-backdrop{
+  position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:center; justify-content:center; z-index:200; padding:20px;
+}
+.product-modal-backdrop.show{ display:flex; }
+.product-modal{
+  background:var(--card); color:var(--ink); width:min(1000px, 100%); max-height:92vh; overflow:auto; border-radius:14px; border:1px solid var(--border);
+  box-shadow:0 20px 60px rgba(0,0,0,.25);
+}
+.product-modal-inner{ display:grid; grid-template-columns: 1.1fr 1fr; gap:0; }
+.product-modal-gallery{ background:var(--soft-rose); padding:18px; border-right:1px solid var(--border); }
+.product-modal-main{ width:100%; aspect-ratio:4/5; object-fit:cover; border-radius:10px; background:#eee3e8; display:block; }
+.product-modal-thumbs{ display:flex; gap:8px; margin-top:10px; overflow:auto; padding-bottom:4px; }
+.product-modal-thumbs img{ width:68px; height:84px; object-fit:cover; border-radius:8px; border:2px solid transparent; cursor:pointer; flex:0 0 auto; }
+.product-modal-thumbs img.active{ border-color:var(--rose); }
+.product-modal-info{ padding:24px 22px; }
+.product-modal-close{
+  position:sticky; top:0; margin-left:auto; display:block; border:0; background:transparent; color:var(--muted); font-size:28px; line-height:1; padding:10px 14px; cursor:pointer; float:right;
+}
+.pm-category{ font-size:12px; color:var(--rose); font-weight:800; text-transform:uppercase; letter-spacing:.5px; margin-bottom:8px; }
+.pm-name{ font-size:30px; line-height:1.15; margin:0 0 12px; color:var(--ink); font-weight:800; }
+.pm-price-row{ display:flex; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap; }
+.pm-price{ font-size:28px; font-weight:900; color:var(--ink); }
+.pm-mrp{ font-size:16px; color:#999; text-decoration:line-through; }
+.pm-desc{ font-size:14px; line-height:1.8; color:var(--muted); margin:10px 0 16px; white-space:pre-wrap; }
+.pm-meta{ margin:10px 0; font-size:14px; color:var(--ink); }
+.pm-meta span{ color:var(--muted); }
+.pm-actions{ display:flex; gap:10px; margin-top:18px; flex-wrap:wrap; }
+.pm-btn{ padding:14px 18px; border-radius:8px; font-weight:800; font-size:14px; cursor:pointer; border:1px solid var(--rose); text-decoration:none; display:inline-block; }
+.pm-btn.primary{ background:var(--rose); color:#fff; }
+.pm-btn.primary:disabled{ background:#999; border-color:#999; cursor:not-allowed; }
+.pm-btn.secondary{ background:transparent; color:var(--rose); }
+@media(max-width:800px){
+  .product-modal-inner{ grid-template-columns:1fr; }
+  .product-modal-gallery{ border-right:0; border-bottom:1px solid var(--border); }
+  .pm-name{ font-size:24px; }
 }
 
 /* CATEGORY NAVIGATION */
@@ -569,6 +648,7 @@ footer a{
       <button class="active" id="lang-en" onclick="setLang('en')">EN</button>
       <button id="lang-gu" onclick="setLang('gu')">ગુજરાતી</button>
     </div>
+    <button type="button" class="theme-toggle" id="theme-toggle" onclick="toggleTheme()" aria-label="Toggle dark mode">Dark mode</button>
 
   </div>
 </header>
@@ -1038,96 +1118,88 @@ function mzProductHTML(product){
     : (product.colors || "");
 
   const images = mzGetImages(product);
+  const outOfStock = (product.in_stock === false) || (product.stock_qty !== undefined && product.stock_qty !== null && Number(product.stock_qty) <= 0);
 
   const gallery = images.length
     ? `
-      <div class="mz-gallery">
-
+      <div class="mz-product-gallery">
         ${images.map(function(url,index){
-
           return `
             <img
+              class="mz-product-image"
               src="${mzSafe(url)}"
-              alt="${mzSafe(product.name)} - ${index+1}"
+              alt="${mzSafe(product.name)} photo ${index + 1}"
               loading="lazy"
             >
           `;
-
         }).join("")}
-
-        ${images.length > 1
-          ? `<span class="mz-gallery-count">${images.length} ${t.photos} · Swipe →</span>`
-          : ""}
-
       </div>
+
+      ${images.length > 1
+        ? `<div class="mz-product-count">${images.length} photos</div>`
+        : ""
+      }
     `
-    : `<div class="mz-no-image">${t.imageComing}</div>`;
+    : `<div class="mz-no-image">Photo coming soon</div>`;
 
   const mrp = product.mrp && Number(product.mrp) > Number(product.price)
-    ? `<span class="mz-product-mrp">₹${mzSafe(product.mrp)}</span>`
+    ? `<span class="mz-mrp">?${Number(product.mrp).toLocaleString("en-IN")}</span>`
     : "";
 
   const details = [
-
-    sizes ? `${t.sizes}: ${mzSafe(sizes)}` : "",
-
-    colors ? `${t.colours}: ${mzSafe(colors)}` : "",
-
-    product.description ? mzSafe(product.description) : ""
-
-  ].filter(Boolean).join(" · ");
-
-  const productLink =
-    window.location.origin +
-    window.location.pathname +
-    "#product-" +
-    encodeURIComponent(product.id);
+    sizes ? `Sizes: ${sizes}` : "",
+    colors ? `Colours: ${colors}` : ""
+  ].filter(Boolean).join(" ? ");
 
   const message = encodeURIComponent(
-    "Hello M&Z! I am interested in " +
-    product.name +
-    ". Product link: " +
-    productLink
+    "Hi M&Z Women's Wear, I want to order:\n" +
+    (product.name || "") +
+    (sizes ? "\nSize: " + sizes : "") +
+    (colors ? "\nColour: " + colors : "")
   );
 
   const categoryName = mzCategoryName(product.category || "");
+  const sub = product.subcategory ? ` / ${mzSafe(product.subcategory)}` : '';
 
   return `
 
-    <article class="mz-product" id="product-${mzSafe(product.id)}">
+    <article class="product-card ${outOfStock ? 'out-of-stock' : ''}" onclick="openProductModal('${mzSafe(String(product.id))}')" role="button" tabindex="0">
 
       ${gallery}
 
       <div class="mz-product-info">
 
         <div class="mz-product-category">
-          ${mzSafe(categoryName)}
+          ${mzSafe(categoryName)}${sub}
         </div>
 
-        <h3>${mzSafe(product.name)}</h3>
+        <h3 class="mz-product-name">
+          ${mzSafe(product.name)}
+        </h3>
 
         <div class="mz-price-row">
-
-          <span class="mz-product-price">
-            ₹${mzSafe(product.price)}
+          <span class="mz-price">
+            ?${Number(product.price || 0).toLocaleString("en-IN")}
           </span>
-
           ${mrp}
-
         </div>
 
         <div class="mz-product-details">
           ${details || "&nbsp;"}
         </div>
 
-        <a
-          class="mz-order-button"
-          href="https://wa.me/${MZ_WHATSAPP}?text=${message}"
-          target="_blank"
-          rel="noopener"
-        >
-          ${t.buy}
-        </a>
+        ${outOfStock
+          ? `<span class="oos-badge">Not available right now</span>`
+          : `<a
+              class="mz-order-button"
+              href="https://wa.me/${MZ_WHATSAPP}?text=${message}"
+              target="_blank"
+              rel="noopener"
+              onclick="event.stopPropagation()"
+            >
+              ${t.order}
+            </a>`
+        }
 
       </div>
 

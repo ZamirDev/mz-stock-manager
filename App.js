@@ -12,6 +12,7 @@ import EditProduct from './screens/EditProduct';
 import BulkImport from './screens/BulkImport';
 import InventoryCheck from './screens/InventoryCheck';
 import SalesHistory from './screens/SalesHistory';
+import CategoryManager from './screens/CategoryManager';
 
 const Stack = createStackNavigator();
 
@@ -65,6 +66,11 @@ export default function App() {
           name="SalesHistory" 
           component={SalesHistory}
           options={{ title: 'Sales History' }}
+        />
+        <Stack.Screen 
+          name="CategoryManager" 
+          component={CategoryManager}
+          options={{ title: 'Manage Categories' }}
         />
       </Stack.Navigator>
     </NavigationContainer>

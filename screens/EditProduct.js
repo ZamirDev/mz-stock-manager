@@ -21,6 +21,7 @@ export default function EditProduct({ route, navigation }) {
   // Website/catalog fields
   const [showOnWebsite, setShowOnWebsite] = useState(false);
   const [category, setCategory] = useState('');
+  const [subcategory, setSubcategory] = useState('');
   const [mrp, setMrp] = useState('');
   const [sizes, setSizes] = useState('');
   const [colors, setColors] = useState('');
@@ -142,6 +143,7 @@ export default function EditProduct({ route, navigation }) {
         min_stock_level: parseInt(minStockLevel, 10) || 0,
         show_on_website: showOnWebsite,
         category: category.trim(),
+      subcategory: subcategory.trim(),
         mrp: mrp === '' ? null : parseFloat(mrp),
         sizes: sizes.trim() || size.trim(),
         colors: colors.trim() || color.trim(),
@@ -369,6 +371,23 @@ export default function EditProduct({ route, navigation }) {
                 ))}
               </ScrollView>
             )}
+
+            <Text style={styles.label}>Subcategory (optional)</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="e.g., Cotton Kurti / Anarkali"
+              value={subcategory}
+              onChangeText={setSubcategory}
+            />
+            {(() => { const subs = (websiteCategories||[]).filter(c => c.parent_name && category && c.parent_name.toLowerCase() === category.toLowerCase()); return subs.length > 0 ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsRow}>
+                {subs.map((c) => (
+                  <TouchableOpacity key={c.id} style={[styles.chip, subcategory === c.name && styles.chipActive]} onPress={() => setSubcategory(c.name)}>
+                    <Text style={[styles.chipText, subcategory === c.name && styles.chipTextActive]}>{c.name}</Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            ) : null; })()}
 
             <Text style={styles.label}>MRP (optional)</Text>
             <TextInput

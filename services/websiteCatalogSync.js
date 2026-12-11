@@ -19,10 +19,12 @@ export const buildWebsiteProductPayload = (product) => {
   const imageUrls = normalizeImageUrls(product.image_urls || product.image_url || '');
   const sizes = normalizeList(product.sizes || product.size || '');
   const colors = normalizeList(product.colors || product.color || '');
+  const qty = Number(product.current_stock ?? product.stock_qty ?? 0);
 
   return {
     name,
     category: (product.category || 'Other').trim() || 'Other',
+    subcategory: (product.subcategory || '').trim() || null,
     price: Number(product.selling_price || 0),
     mrp: product.mrp === '' || product.mrp === null || product.mrp === undefined ? null : Number(product.mrp),
     sizes,
@@ -30,6 +32,8 @@ export const buildWebsiteProductPayload = (product) => {
     description: (product.description || '').trim() || null,
     image_url: imageUrls[0] || null,
     image_urls: imageUrls,
+    in_stock: qty > 0,
+    stock_qty: Number.isFinite(qty) ? qty : 0,
   };
 };
 
@@ -59,30 +63,44 @@ export const uploadWebsiteImage = async (file) => {
 };
 
 export const fetchWebsiteCategories = async () => {
-  const { data, error } = await websiteSupabase
+  // include parent_name for subcategory support (fallback if column missing)
+  let { data, error } = await websiteSupabase
     .from('categories')
-    .select('id,name')
+    .select('id,name,parent_name')
     .order('name', { ascending: true });
+  if (error) {
+    const res = await websiteSupabase.from('categories').select('id,name').order('name', { ascending: true });
+    data = res.data; error = res.error;
+  }
   if (error) throw error;
   return data || [];
 };
 
-export const ensureWebsiteCategory = async (categoryName) => {
+export const ensureWebsiteCategory = async (categoryName, parentName = null) => {
   const name = (categoryName || '').trim();
   if (!name) return;
   const { data: existing, error: findError } = await websiteSupabase
     .from('categories')
-    .select('id,name')
+    .select('id,name,parent_name')
     .ilike('name', name)
     .limit(1);
-  if (findError) throw findError;
-  if (existing && existing.length > 0) return existing[0];
+  if (findError) {
+    // fallback for schemas without parent_name
+    const res = await websiteSupabase.from('categories').select('id,name').ilike('name', name).limit(1);
+    if (!res.error && res.data && res.data.length) return res.data[0];
+  } else if (existing && existing.length > 0) return existing[0];
 
-  const { data, error } = await websiteSupabase
+  const payload = { name };
+  if (parentName) payload.parent_name = parentName;
+  let { data, error } = await websiteSupabase
     .from('categories')
-    .insert({ name })
+    .insert(payload)
     .select()
     .single();
+  if (error && String(error.message||'').toLowerCase().includes('parent_name')) {
+    const retry = await websiteSupabase.from('categories').insert({ name }).select().single();
+    data = retry.data; error = retry.error;
+  }
   // If duplicate/race, ignore
   if (error) {
     const msg = String(error.message || '').toLowerCase();
@@ -95,6 +113,7 @@ export const ensureWebsiteCategory = async (categoryName) => {
 export const upsertWebsiteProduct = async (product) => {
   const payload = buildWebsiteProductPayload(product);
   await ensureWebsiteCategory(payload.category);
+  if (payload.subcategory) await ensureWebsiteCategory(payload.subcategory, payload.category);
 
   if (product.website_product_id) {
     const { data, error } = await websiteSupabase
