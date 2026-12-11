@@ -427,7 +427,10 @@ button:disabled{
 
   <section class="card">
 
-    <h2>Products <span class="muted" id="count"></span></h2>
+    <div class="row" style="justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px">
+      <h2 style="margin:0">Products <span class="muted" id="count"></span></h2>
+      <button class="danger" type="button" onclick="deleteAllProducts()" style="max-width:240px">Delete All Products</button>
+    </div>
 
     <div id="products" class="products"></div>
 
@@ -1254,6 +1257,25 @@ async function del(id) {
 
   msg("listMessage", "Product deleted.", "ok");
 
+}
+
+async function deleteAllProducts() {
+  if (!products.length) {
+    msg("listMessage", "No products to delete.", "error");
+    return;
+  }
+  const ok = confirm(`Delete ALL ${products.length} products? This cannot be undone.`);
+  if (!ok) return;
+  const ok2 = confirm("Final confirmation: delete all products from the website?");
+  if (!ok2) return;
+
+  const { error } = await db.from("products").delete().not("id", "is", null);
+  if (error) {
+    msg("listMessage", error.message, "error");
+    return;
+  }
+  await load();
+  msg("listMessage", "All products deleted.", "ok");
 }
 
 /* =====================================
