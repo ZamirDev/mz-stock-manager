@@ -2026,33 +2026,15 @@ const translations = {
 
 
 function mzSafe(value){
-
-
-
-  return String(value ? "").replace(/[&<>"']/g,function(char){
-
-
-
+  return String(value ?? "").replace(/[&<>"']/g, function(char){
     return {
-
       "&":"&amp;",
-
       "<":"&lt;",
-
       ">":"&gt;",
-
       '"':"&quot;",
-
       "'":"&#39;"
-
     }[char];
-
-
-
   });
-
-
-
 }
 
 
@@ -2182,12 +2164,8 @@ async function loadMZCategories(){
 
 
     console.error("M&Z category loading error:",error);
-
-
-
-    throw error;
-
-
+    categories = [{ name: "All", key: "all" }];
+    return;
 
   }
 
@@ -3049,25 +3027,39 @@ async function loadMZProducts(){
 
     loading.style.display = "block";
 
-    loading.textContent = translations[currentLanguage].loading;
+    loading.textContent = (translations[currentLanguage] || translations.en).loading;
 
 
 
-    // Load categories first
-
-    await loadMZCategories();
+    // Load categories first (non-fatal)
+    try {
+      await loadMZCategories();
+    } catch (e) {
+      console.error("M&Z category loading error:", e);
+      categories = [{ name: "All", key: "all" }];
+    }
 
 
 
     // Then load products
-
-    const {data,error} = await mzSupabase
+    let {data,error} = await mzSupabase
 
       .from("products")
 
-      .select("id, name, category, price, mrp, sizes, colors, description, image_url, image_urls")
+      .select("id, name, category, subcategory, price, mrp, sizes, colors, description, image_url, image_urls, in_stock, stock_qty, created_at")
 
       .order("created_at",{ascending:false});
+
+    // Fallback for older schema (if new columns do not exist yet)
+    if (error) {
+      console.warn("Product query failed, retrying basic schema:", error.message || error);
+      const retry = await mzSupabase
+        .from("products")
+        .select("id, name, category, price, mrp, sizes, colors, description, image_url, image_urls, created_at")
+        .order("created_at",{ascending:false});
+      data = retry.data;
+      error = retry.error;
+    }
 
 
 
