@@ -5,6 +5,45 @@ const WEBSITE_FIELDS = [
   'show_on_website', 'website_product_id'
 ];
 
+const LOCAL_WEB_FIELDS_KEY = 'mz_stock_webfields_v1';
+function canUseLocalStorage() {
+  try { return typeof localStorage !== 'undefined' && !!localStorage; } catch { return false; }
+}
+function readLocalWebFields() {
+  if (!canUseLocalStorage()) return {};
+  try { return JSON.parse(localStorage.getItem(LOCAL_WEB_FIELDS_KEY) || '{}') || {}; } catch { return {}; }
+}
+function writeLocalWebFields(map) {
+  if (!canUseLocalStorage()) return;
+  try { localStorage.setItem(LOCAL_WEB_FIELDS_KEY, JSON.stringify(map || {})); } catch {}
+}
+function mergeLocalWebFields(product) {
+  if (!product || !product.id) return product;
+  const map = readLocalWebFields();
+  const extra = map[String(product.id)];
+  if (!extra) return product;
+  const merged = { ...product };
+  for (const k of WEBSITE_FIELDS) {
+    const v = product[k];
+    const empty = v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0);
+    if (empty && extra[k] !== undefined && extra[k] !== null && !(Array.isArray(extra[k]) && extra[k].length === 0) && extra[k] !== '') {
+      merged[k] = extra[k];
+    }
+  }
+  return merged;
+}
+function cacheLocalWebFields(id, obj) {
+  if (!id || !obj) return;
+  const map = readLocalWebFields();
+  const prev = map[String(id)] || {};
+  const next = { ...prev };
+  for (const k of WEBSITE_FIELDS) {
+    if (obj[k] !== undefined) next[k] = obj[k];
+  }
+  map[String(id)] = next;
+  writeLocalWebFields(map);
+}
+
 const pickWebsiteFields = (p = {}) => {
   const out = {};
   for (const k of WEBSITE_FIELDS) {
@@ -100,7 +139,7 @@ export const storage = {
       .order('base_name', { ascending: true });
 
     if (error) throw error;
-    return data || [];
+    return (data || []).map(mergeLocalWebFields);
   },
 
   getProductsWithStock: async () => {
@@ -111,7 +150,7 @@ export const storage = {
       .order('base_name', { ascending: true });
 
     if (error) throw error;
-    return data || [];
+    return (data || []).map(mergeLocalWebFields);
   },
 
   getProduct: async (id) => {
@@ -122,7 +161,7 @@ export const storage = {
       .single();
 
     if (error) throw error;
-    return data;
+    return mergeLocalWebFields(data);
   },
 
   // Supports positional (legacy) or (id, updatesObject)
@@ -153,7 +192,9 @@ export const storage = {
     });
 
     if (error) throw error;
-    return data;
+    const merged = { ...(data || {}), ...updates };
+    if (data?.id) cacheLocalWebFields(data.id, merged);
+    return mergeLocalWebFields(merged);
   },
 
   deductStock: async (productId, quantity) => {
