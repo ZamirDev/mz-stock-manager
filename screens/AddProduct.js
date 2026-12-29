@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Switch, Image, Platform } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Image, Platform } from 'react-native';
 import { storage } from '../database/storageAdapter.cloud';
 import { showAlert } from '../utils/alerts';
 import { colors, typography } from '../constants/theme';
@@ -13,15 +13,13 @@ export default function AddProduct({ navigation }) {
   const [sellingPrice, setSellingPrice] = useState('');
   const [stock, setStock] = useState('');
 
-  // Website/catalog fields
+  // Single set of website/catalog fields (shared with the form above - no duplicate entry)
   const [showOnWebsite, setShowOnWebsite] = useState(false);
   const [category, setCategory] = useState('');
   const [subcategory, setSubcategory] = useState('');
   const [mrp, setMrp] = useState('');
-  const [sizes, setSizes] = useState('');
-  const [colors, setColors] = useState('');
   const [description, setDescription] = useState('');
-  const [imageUrls, setImageUrls] = useState([]); // array of uploaded URLs
+  const [imageUrls, setImageUrls] = useState([]);
   const [uploadingImages, setUploadingImages] = useState(false);
   const [websiteCategories, setWebsiteCategories] = useState([]);
   const [saving, setSaving] = useState(false);
@@ -42,14 +40,14 @@ export default function AddProduct({ navigation }) {
 
   const generateSKU = () => {
     const base = baseName.substring(0, 3).toUpperCase() || 'PRD';
-    const col = (color || 'NA').substring(0, 3).toUpperCase();
-    const sz = (size || 'NA').toUpperCase();
+    const col = (color || 'NA').split(',')[0].trim().substring(0, 3).toUpperCase();
+    const sz = (size || 'NA').split(',')[0].trim().toUpperCase();
     return `${base}-${col}-${sz}-${Date.now()}`;
   };
 
   const pickImages = async () => {
     if (Platform.OS !== 'web') {
-      showAlert('Not supported', 'Image upload from device is currently supported on web. You can paste image URLs for now.');
+      showAlert('Not supported', 'Image upload from device is currently supported on web.');
       return;
     }
     try {
@@ -96,25 +94,31 @@ export default function AddProduct({ navigation }) {
       return;
     }
 
+    // One source of truth for both stock manager and MZ Website
+    const finalSizes = size.trim();
+    const finalColors = color.trim();
+    const finalMrp = mrp === '' ? parseFloat(sellingPrice) : parseFloat(mrp);
+    const finalDescription = description.trim() || baseName.trim();
     const sku = generateSKU();
+
     setSaving(true);
     try {
       const result = await storage.insertProduct({
         base_name: baseName.trim(),
-        color: color.trim(),
-        size: size.trim(),
+        color: finalColors,
+        size: finalSizes,
         sku,
         purchase_price: parseFloat(purchasePrice) || 0,
         selling_price: parseFloat(sellingPrice),
         current_stock: parseInt(stock, 10) || 0,
-        // website fields
+        // website fields (same values as the single form above)
         show_on_website: showOnWebsite,
         category: category.trim(),
         subcategory: subcategory.trim(),
-        mrp: mrp === '' ? null : parseFloat(mrp),
-        sizes: sizes.trim() || size.trim(),
-        colors: colors.trim() || color.trim(),
-        description: description.trim(),
+        mrp: Number.isFinite(finalMrp) ? finalMrp : null,
+        sizes: finalSizes,
+        colors: finalColors,
+        description: finalDescription,
         image_urls: imageUrls,
       });
 
@@ -125,15 +129,15 @@ export default function AddProduct({ navigation }) {
           const productForSync = {
             id: savedId,
             base_name: baseName.trim(),
-            color: color.trim(),
-            size: size.trim(),
+            color: finalColors,
+            size: finalSizes,
             selling_price: parseFloat(sellingPrice),
-            mrp: mrp === '' ? null : parseFloat(mrp),
+            mrp: Number.isFinite(finalMrp) ? finalMrp : null,
             category: category.trim(),
             subcategory: subcategory.trim(),
-            sizes: sizes.trim() || size.trim(),
-            colors: colors.trim() || color.trim(),
-            description: description.trim(),
+            sizes: finalSizes,
+            colors: finalColors,
+            description: finalDescription,
             image_urls: imageUrls,
             show_on_website: showOnWebsite,
             website_product_id: null,
@@ -163,8 +167,6 @@ export default function AddProduct({ navigation }) {
       setCategory('');
       setSubcategory('');
       setMrp('');
-      setSizes('');
-      setColors('');
       setDescription('');
       setImageUrls([]);
       setShowOnWebsite(false);
@@ -174,6 +176,11 @@ export default function AddProduct({ navigation }) {
       setSaving(false);
     }
   };
+
+  const mainCategories = (websiteCategories || []).filter(c => !c.parent_name);
+  const subCategories = (websiteCategories || []).filter(
+    c => c.parent_name && category && c.parent_name.toLowerCase() === category.toLowerCase()
+  );
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer} keyboardShouldPersistTaps="handled">
@@ -187,18 +194,60 @@ export default function AddProduct({ navigation }) {
         onChangeText={setBaseName}
       />
 
-      <Text style={styles.label}>Color</Text>
+      <Text style={styles.label}>Category {showOnWebsite ? '*' : '(for website)'}</Text>
       <TextInput
         style={styles.input}
-        placeholder="e.g., Red"
+        placeholder="e.g., Nightwear / Kurti / Co-ord Set"
+        value={category}
+        onChangeText={setCategory}
+      />
+      {mainCategories.length > 0 && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsRow}>
+          {mainCategories.map((c) => (
+            <TouchableOpacity
+              key={c.id}
+              style={[styles.chip, category === c.name && styles.chipActive]}
+              onPress={() => { setCategory(c.name); setSubcategory(''); }}
+            >
+              <Text style={[styles.chipText, category === c.name && styles.chipTextActive]}>{c.name}</Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      )}
+
+      <Text style={styles.label}>Subcategory (optional)</Text>
+      <TextInput
+        style={styles.input}
+        placeholder="e.g., Cotton Kurti / Anarkali"
+        value={subcategory}
+        onChangeText={setSubcategory}
+      />
+      {subCategories.length > 0 && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsRow}>
+          {subCategories.map((c) => (
+            <TouchableOpacity
+              key={c.id}
+              style={[styles.chip, subcategory === c.name && styles.chipActive]}
+              onPress={() => setSubcategory(c.name)}
+            >
+              <Text style={[styles.chipText, subcategory === c.name && styles.chipTextActive]}>{c.name}</Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      )}
+
+      <Text style={styles.label}>Color (comma separated for multiple colors)</Text>
+      <TextInput
+        style={styles.input}
+        placeholder="e.g., Red or Red, Blue"
         value={color}
         onChangeText={setColor}
       />
 
-      <Text style={styles.label}>Size</Text>
+      <Text style={styles.label}>Size (comma separated for multiple sizes)</Text>
       <TextInput
         style={styles.input}
-        placeholder="e.g., XL, 5XL"
+        placeholder="e.g., XL or M, L, XL, XXL"
         value={size}
         onChangeText={setSize}
       />
@@ -221,6 +270,15 @@ export default function AddProduct({ navigation }) {
         keyboardType="numeric"
       />
 
+      <Text style={styles.label}>MRP (optional - defaults to Selling Price)</Text>
+      <TextInput
+        style={styles.input}
+        placeholder="e.g., 999"
+        value={mrp}
+        onChangeText={setMrp}
+        keyboardType="numeric"
+      />
+
       <Text style={styles.label}>Stock Quantity *</Text>
       <TextInput
         style={styles.input}
@@ -230,127 +288,48 @@ export default function AddProduct({ navigation }) {
         keyboardType="numeric"
       />
 
-      {/* Website sync section */}
-      <View style={styles.websiteSection}>
-        <View style={styles.switchRow}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.sectionTitle}>Show on MZ Website</Text>
-            <Text style={styles.sectionHint}>Tick this to publish this product to the customer website.</Text>
-          </View>
-          <Switch
-            value={showOnWebsite}
-            onValueChange={setShowOnWebsite}
-            trackColor={{ false: colors.milkTea, true: colors.sakura }}
-            thumbColor={showOnWebsite ? colors.white : '#f4f3f4'}
-          />
+      <Text style={styles.label}>Description (optional - defaults to Product Name)</Text>
+      <TextInput
+        style={[styles.input, styles.multiline]}
+        placeholder="Fabric, fit, details..."
+        value={description}
+        onChangeText={setDescription}
+        multiline
+      />
+
+      <Text style={styles.label}>Product Images</Text>
+      <TouchableOpacity style={styles.uploadBtn} onPress={pickImages} disabled={uploadingImages}>
+        <Text style={styles.uploadBtnText}>{uploadingImages ? 'Uploading...' : '+ Add Images'}</Text>
+      </TouchableOpacity>
+      <Text style={styles.helperText}>Select one or more images (JPG/PNG/WebP). They will be shown on the website.</Text>
+
+      {imageUrls.length > 0 && (
+        <View style={styles.imagesWrap}>
+          {imageUrls.map((url, idx) => (
+            <View key={`${url}-${idx}`} style={styles.imageCard}>
+              <Image source={{ uri: url }} style={styles.previewImage} />
+              <TouchableOpacity style={styles.removeImageBtn} onPress={() => removeImage(url)}>
+                <Text style={styles.removeImageText}>Remove</Text>
+              </TouchableOpacity>
+            </View>
+          ))}
         </View>
+      )}
 
-        {showOnWebsite && (
-          <View style={{ marginTop: 10 }}>
-            <TouchableOpacity
-              style={styles.autofillBtn}
-              onPress={() => {
-                if (size) setSizes(size);
-                if (color) setColors(color);
-                if (sellingPrice) setMrp(String(sellingPrice));
-                if (baseName && !description) setDescription(baseName.trim());
-              }}
-            >
-              <Text style={styles.autofillBtnText}>↘ Auto-fill website fields from product details</Text>
-            </TouchableOpacity>
-
-            <Text style={styles.label}>Category (for website) *</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="e.g., Nightwear / Kurti / Co-ord Set"
-              value={category}
-              onChangeText={setCategory}
-            />
-            {websiteCategories.length > 0 && (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsRow}>
-                {websiteCategories.map((c) => (
-                  <TouchableOpacity
-                    key={c.id}
-                    style={[styles.chip, category === c.name && styles.chipActive]}
-                    onPress={() => setCategory(c.name)}
-                  >
-                    <Text style={[styles.chipText, category === c.name && styles.chipTextActive]}>{c.name}</Text>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-            )}
-
-            <Text style={styles.label}>Subcategory (optional)</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="e.g., Cotton Kurti / Anarkali"
-              value={subcategory}
-              onChangeText={setSubcategory}
-            />
-            {(() => { const subs = (websiteCategories||[]).filter(c => c.parent_name && category && c.parent_name.toLowerCase() === category.toLowerCase()); return subs.length > 0 ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsRow}>
-                {subs.map((c) => (
-                  <TouchableOpacity key={c.id} style={[styles.chip, subcategory === c.name && styles.chipActive]} onPress={() => setSubcategory(c.name)}>
-                    <Text style={[styles.chipText, subcategory === c.name && styles.chipTextActive]}>{c.name}</Text>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-            ) : null; })()}
-
-            <Text style={styles.label}>MRP (optional)</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="e.g., 999"
-              value={mrp}
-              onChangeText={setMrp}
-              keyboardType="numeric"
-            />
-
-            <Text style={styles.label}>Sizes for website (comma separated)</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="e.g., M, L, XL, XXL (defaults to Size above)"
-              value={sizes}
-              onChangeText={setSizes}
-            />
-
-            <Text style={styles.label}>Colors for website (comma separated)</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="e.g., Red, Blue (defaults to Color above)"
-              value={colors}
-              onChangeText={setColors}
-            />
-
-            <Text style={styles.label}>Description</Text>
-            <TextInput
-              style={[styles.input, styles.multiline]}
-              placeholder="Fabric, fit, details..."
-              value={description}
-              onChangeText={setDescription}
-              multiline
-            />
-
-            <Text style={styles.label}>Product Images</Text>
-            <TouchableOpacity style={styles.uploadBtn} onPress={pickImages} disabled={uploadingImages}>
-              <Text style={styles.uploadBtnText}>{uploadingImages ? 'Uploading...' : '+ Add Images'}</Text>
-            </TouchableOpacity>
-            <Text style={styles.helperText}>Select one or more images (JPG/PNG/WebP). They will be uploaded and shown on the website.</Text>
-
-            {imageUrls.length > 0 && (
-              <View style={styles.imagesWrap}>
-                {imageUrls.map((url, idx) => (
-                  <View key={`${url}-${idx}`} style={styles.imageCard}>
-                    <Image source={{ uri: url }} style={styles.previewImage} />
-                    <TouchableOpacity style={styles.removeImageBtn} onPress={() => removeImage(url)}>
-                      <Text style={styles.removeImageText}>Remove</Text>
-                    </TouchableOpacity>
-                  </View>
-                ))}
-              </View>
-            )}
-          </View>
-        )}
+      <View style={styles.websiteSection}>
+        <TouchableOpacity
+          style={[styles.websiteButton, showOnWebsite && styles.websiteButtonActive]}
+          onPress={() => setShowOnWebsite(!showOnWebsite)}
+        >
+          <Text style={[styles.websiteButtonText, showOnWebsite && styles.websiteButtonTextActive]}>
+            {showOnWebsite ? '🌐 Show on MZ Website: ON' : '🌐 Show on MZ Website: OFF'}
+          </Text>
+        </TouchableOpacity>
+        <Text style={styles.sectionHint}>
+          {showOnWebsite
+            ? 'This product will be published on the MZ website using the details above. No extra fields needed.'
+            : 'Tap to publish this product on the customer website.'}
+        </Text>
       </View>
 
       <TouchableOpacity style={[styles.button, saving && { opacity: 0.7 }]} onPress={handleAddProduct} disabled={saving}>
@@ -432,19 +411,30 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.milkTea,
   },
-  switchRow: {
-    flexDirection: 'row',
+  websiteButton: {
+    backgroundColor: '#F7EDF2',
+    borderWidth: 1,
+    borderColor: '#EADDE4',
+    borderRadius: 8,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
     alignItems: 'center',
-    gap: 12,
   },
-  sectionTitle: {
-    ...typography.headerSmall,
-    color: colors.darkChocolate,
-    fontSize: 17,
+  websiteButtonActive: {
+    backgroundColor: colors.sakura,
+    borderColor: colors.sakura,
+  },
+  websiteButtonText: {
+    color: colors.aloewood,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  websiteButtonTextActive: {
+    color: colors.white,
   },
   sectionHint: {
     ...typography.bodySmall,
-    marginTop: 4,
+    marginTop: 8,
     color: colors.aloewood,
   },
   helperText: {
@@ -492,20 +482,6 @@ const styles = StyleSheet.create({
     color: colors.sakura,
     fontWeight: '700',
     fontSize: 14,
-  },
-  autofillBtn: {
-    backgroundColor: '#FFF4F7',
-    borderWidth: 1,
-    borderColor: '#F0C9D6',
-    borderRadius: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    marginBottom: 6,
-  },
-  autofillBtnText: {
-    color: colors.sakura,
-    fontWeight: '700',
-    fontSize: 13,
   },
   imagesWrap: {
     flexDirection: 'row',
