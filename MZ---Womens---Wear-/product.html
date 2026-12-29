@@ -161,11 +161,19 @@ body.dark .btn-link{background:#2a2127;color:var(--rose);border-color:#5a3e4c}
 
 .variant-mrp{font-size:11px;color:#999;text-decoration:line-through}
 
-.size-buttons{display:flex;flex-wrap:wrap;gap:8px}
+.size-cards{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px}
 
-.size-btn{min-width:46px;padding:9px 14px;border:2px solid var(--border);border-radius:8px;background:var(--card);color:var(--ink);font-weight:800;font-size:13px;cursor:pointer;font-family:inherit}
+.size-card{flex:0 0 106px;border:2px solid var(--border);border-radius:10px;background:var(--card);padding:12px 8px;cursor:pointer;text-align:center;color:var(--ink);font-family:inherit}
 
-.size-btn.active{border-color:var(--select);box-shadow:0 0 0 1px var(--select)}
+.size-card.active{border-color:var(--select);box-shadow:0 0 0 1px var(--select)}
+
+.size-card-name{font-size:17px;font-weight:900;line-height:1.2}
+
+.size-card-prices{margin-top:6px;display:flex;flex-direction:column;gap:2px;align-items:center}
+
+.size-card-price{font-size:13px;font-weight:900;color:var(--rose-dark)}
+
+.size-card-mrp{font-size:11px;color:#999;text-decoration:line-through}
 
 .desc{font-size:14px;line-height:1.8;color:var(--muted);margin:14px 0 18px;white-space:pre-wrap}
 
@@ -272,13 +280,13 @@ body.dark .oos-badge{background:#cf5a6a}
 
       <div id="variant-selector" style="display:none">
 
-        <div class="variant-label" id="variant-color-label">Colour</div>
+        <div class="variant-label" id="variant-size-label">Select Size</div>
+
+        <div class="size-cards" id="size-cards"></div>
+
+        <div class="variant-label" id="variant-color-label">Select Colour</div>
 
         <div class="variant-cards" id="variant-cards"></div>
-
-        <div class="variant-label">Size</div>
-
-        <div class="size-buttons" id="size-buttons"></div>
 
       </div>
 
@@ -332,7 +340,7 @@ body.dark .oos-badge{background:#cf5a6a}
 
   const $ = (id) => document.getElementById(id);
 
-  let product = null, variants = [], selectedVariant = 0, selectedSize = 0, outOfStock = false;
+  let product = null, variants = [], sizeList = [], selectedVariant = 0, selectedSize = '', outOfStock = false;
 
   function initTheme(){
 
@@ -447,60 +455,87 @@ body.dark .oos-badge{background:#cf5a6a}
     $('ic-colors').textContent = allColors.join(', ');
   }
 
-  function renderSelection(){
-    const v = variants[selectedVariant];
-    if (!v) return;
-    const s = v.sizes[selectedSize] || v.sizes[0];
-    const mrp = s && s.mrp && Number(s.mrp) > Number(s.price) ? s.mrp : null;
+  function sizeOffers(size){
+    return variants.map((v, i) => {
+      const s = v.sizes.find(x => x.size === size);
+      return s ? { vi: i, v, s } : null;
+    }).filter(Boolean);
+  }
 
-    $('variant-color-label').textContent = 'Colour: ' + (v.color || 'Default');
+  function currentOffer(){
+    const offers = sizeOffers(selectedSize);
+    return offers.find(o => o.vi === selectedVariant) || offers[0] || null;
+  }
+
+  function syncMainImage(v){
+    if (!v || !v.image_url) return;
+    const mainImg = $('main-img');
+    mainImg.src = v.image_url;
+    mainImg.style.display = 'block';
+    document.querySelectorAll('#thumbs img').forEach(el => el.classList.toggle('active', el.getAttribute('src') === v.image_url));
+  }
+
+  function renderSelection(){
+    if (!variants.length) return;
+
+    const offer = currentOffer();
+    const v = offer ? offer.v : variants[selectedVariant];
+    const s = offer ? offer.s : (v.sizes[0] || null);
+
+    $('variant-size-label').textContent = 'Select Size: ' + (selectedSize || '...');
+    $('variant-color-label').textContent = 'Select Colour: ' + (v.color || 'Default');
+
+    $('size-cards').innerHTML = sizeList.map(size => {
+      const offers = sizeOffers(size);
+      const chosen = offers.find(o => o.vi === selectedVariant) || offers[0];
+      const p = chosen ? Number(chosen.s.price) || 0 : Number(product.price || 0);
+      const m = chosen ? Number(chosen.s.mrp) || Number(product.mrp || 0) : Number(product.mrp || 0);
+      return `<button type="button" class="size-card ${size === selectedSize ? 'active' : ''}" onclick="selectSize(${JSON.stringify(size).replace(/"/g, '&quot;')})"><div class="size-card-name">${esc(size)}</div><div class="size-card-prices"><span class="size-card-price">${money(p)}</span>${m > p ? `<span class="size-card-mrp">${money(m)}</span>` : ''}</div></button>`;
+    }).join('');
 
     $('variant-cards').innerHTML = variants.map((item, i) => {
-      const items = item.sizes.map(x => Number(x.price) || 0).filter(x => x > 0);
-      const minP = items.length ? Math.min(...items) : Number(product.price || 0);
-      const maxM = Math.max(...item.sizes.map(x => Number(x.mrp) || 0), Number(product.mrp || 0));
+      const row = item.sizes.find(x => x.size === selectedSize);
+      if (!row) return '';
+      const p = Number(row.price) || 0;
+      const m = Number(row.mrp) || Number(product.mrp || 0);
       const photo = item.image_url
         ? `<img src="${esc(item.image_url)}" alt="${esc(item.color || 'Colour')}">`
         : `<div class="variant-noimg">No photo</div>`;
-      return `<button type="button" class="variant-card ${i === selectedVariant ? 'active' : ''}" onclick="selectVariant(${i})">${photo}<div class="variant-name">${esc(item.color || 'Default')}</div><div class="variant-prices"><span class="variant-price">${money(minP)}</span>${maxM > minP ? `<span class="variant-mrp">${money(maxM)}</span>` : ''}</div></button>`;
+      return `<button type="button" class="variant-card ${i === selectedVariant ? 'active' : ''}" onclick="selectVariant(${i})">${photo}<div class="variant-name">${esc(item.color || 'Default')}</div><div class="variant-prices"><span class="variant-price">${money(p)}</span>${m > p ? `<span class="variant-mrp">${money(m)}</span>` : ''}</div></button>`;
     }).join('');
-
-    $('size-buttons').innerHTML = v.sizes.map((item, j) =>
-      `<button type="button" class="size-btn ${j === selectedSize ? 'active' : ''}" onclick="selectSize(${j})">${esc(item.size)}</button>`
-    ).join('');
 
     renderInfoCard(s);
 
     const lines = ["Hi M&Z Women's Wear, I want to order:", product.name || ''];
+    if (selectedSize) lines.push('Size: ' + selectedSize);
     if (v.color) lines.push('Colour: ' + v.color);
-    if (s) lines.push('Size: ' + s.size);
     if (s) lines.push('Price: ' + moneyPlain(s.price));
     const wa = $('p-wa');
     if (!outOfStock) wa.href = `https://wa.me/${MZ_WHATSAPP}?text=${encodeURIComponent(lines.join('\n'))}`;
   }
 
-  window.selectVariant = function(i){
-    selectedVariant = i;
-    selectedSize = 0;
-    const img = variants[i] && variants[i].image_url;
-    if (img) {
-      const mainImg = $('main-img');
-      mainImg.src = img;
-      document.querySelectorAll('#thumbs img').forEach(el => el.classList.toggle('active', el.getAttribute('src') === img));
-    }
+  window.selectSize = function(size){
+    selectedSize = size;
+    const offers = sizeOffers(size);
+    if (offers.length && !offers.some(o => o.vi === selectedVariant)) selectedVariant = offers[0].vi;
+    syncMainImage(variants[selectedVariant]);
     renderSelection();
   };
 
-  window.selectSize = function(j){
-    selectedSize = j;
+  window.selectVariant = function(i){
+    selectedVariant = i;
+    const v = variants[i];
+    if (!v) return;
+    if (!v.sizes.some(x => x.size === selectedSize)) selectedSize = (v.sizes[0] && v.sizes[0].size) || '';
+    syncMainImage(v);
     renderSelection();
   };
 
   window.addToCart = function(){
     if (outOfStock) return;
-    const v = variants[selectedVariant];
-    const s = v && v.sizes[selectedSize];
-    if (!s) return;
+    const offer = currentOffer();
+    if (!offer) return;
+    const v = offer.v, s = offer.s;
     const cart = getCart();
     const key = `${product.id}|${v.color}|${s.size}`;
     const existing = cart.find(x => x.key === key);
@@ -578,11 +613,12 @@ body.dark .oos-badge{background:#cf5a6a}
     $('p-desc').textContent = product.description || '';
 
     variants = normalizeVariants(product);
+    sizeList = [...new Set(variants.flatMap(v => v.sizes.map(x => x.size)).filter(Boolean))];
     selectedVariant = 0;
-    selectedSize = 0;
+    selectedSize = sizeList[0] || '';
 
     $('variant-selector').style.display = variants.length ? 'block' : 'none';
-    if (variants.length && variants[0].image_url) main.src = variants[0].image_url;
+    syncMainImage(variants[0]);
     renderSelection();
     renderCart();
 
