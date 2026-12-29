@@ -68,17 +68,80 @@ body.dark .btn-link{background:#2a2127;color:var(--rose);border-color:#5a3e4c}
 
 .thumbs img.active{border-color:var(--rose)}
 
-.info{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px}
+.info{background:transparent;border:0;padding:0}
 
-.category{font-size:12px;color:var(--rose);font-weight:800;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
-
-.name{font-size:32px;line-height:1.15;margin:0 0 12px;color:var(--ink);font-weight:800}
-
-.price-row{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
-
-.price{font-size:30px;font-weight:900;color:var(--ink)}
-
-.mrp{font-size:16px;color:#999;text-decoration:line-through}
+/* Compact horizontal product information card */
+.info-card{
+  background:#ffffff;
+  border:1px solid #e6e6e6;
+  border-radius:12px;
+  padding:16px 20px;
+  display:grid;
+  grid-template-columns:minmax(90px,1.1fr) minmax(100px,.9fr) auto minmax(150px,1.3fr);
+  align-items:center;
+  gap:18px;
+  color:#2b2b2b;
+}
+.ic-category{
+  font-size:10px;
+  font-weight:800;
+  text-transform:uppercase;
+  letter-spacing:.6px;
+  line-height:1.5;
+  color:#d24b8a;
+  overflow-wrap:anywhere;
+}
+.ic-name{
+  font-size:22px;
+  font-weight:800;
+  line-height:1.2;
+  color:#2b2b2b;
+  overflow-wrap:anywhere;
+}
+.ic-price-block{white-space:nowrap}
+.ic-price{
+  font-size:22px;
+  font-weight:800;
+  line-height:1.2;
+  color:#2b2b2b;
+}
+.ic-mrp{
+  font-size:13px;
+  color:#999999;
+  text-decoration:line-through;
+  margin-top:3px;
+}
+.ic-attrs{
+  display:flex;
+  gap:18px;
+  justify-content:flex-end;
+  flex-wrap:wrap;
+}
+.ic-attr{min-width:70px}
+.ic-attr-label{
+  font-size:10px;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:.6px;
+  color:#999999;
+  margin-bottom:4px;
+}
+.ic-attr-value{
+  font-size:12px;
+  font-weight:800;
+  text-transform:uppercase;
+  color:#2b2b2b;
+  line-height:1.5;
+  overflow-wrap:anywhere;
+}
+@media(max-width:760px){
+  .info-card{grid-template-columns:1fr 1fr;gap:12px}
+  .ic-attrs{grid-column:1 / -1;justify-content:flex-start}
+}
+@media(max-width:460px){
+  .info-card{grid-template-columns:1fr}
+  .ic-attrs{grid-column:auto}
+}
 
 .variant-label{font-size:13px;font-weight:800;color:var(--ink);margin:16px 0 8px}
 
@@ -140,7 +203,7 @@ body.dark .oos-badge{background:#cf5a6a}
 
 .cart-panel .pm-btn{width:100%;margin-top:6px}
 
-@media(max-width:900px){.product-page-inner{grid-template-columns:1fr}.name{font-size:26px}}
+@media(max-width:900px){.product-page-inner{grid-template-columns:1fr}.info-card .ic-name{font-size:20px}}
 
 </style>
 
@@ -186,19 +249,26 @@ body.dark .oos-badge{background:#cf5a6a}
 
     <div class="info">
 
-      <div class="category" id="p-category"></div>
-
-      <h1 class="name" id="p-name"></h1>
-
-      <div class="price-row">
-
-        <div class="price" id="p-price"></div>
-
-        <div class="mrp" id="p-mrp" style="display:none"></div>
-
-        <div id="p-stock"></div>
-
+      <div class="info-card" id="info-card">
+        <div class="ic-category" id="ic-category"></div>
+        <div class="ic-name" id="ic-name"></div>
+        <div class="ic-price-block">
+          <div class="ic-price" id="ic-price"></div>
+          <div class="ic-mrp" id="ic-mrp" style="display:none"></div>
+        </div>
+        <div class="ic-attrs">
+          <div class="ic-attr">
+            <div class="ic-attr-label">Sizes</div>
+            <div class="ic-attr-value" id="ic-sizes"></div>
+          </div>
+          <div class="ic-attr">
+            <div class="ic-attr-label">Colours</div>
+            <div class="ic-attr-value" id="ic-colors"></div>
+          </div>
+        </div>
       </div>
+
+      <div id="p-stock" style="margin-top:10px"></div>
 
       <div id="variant-selector" style="display:none">
 
@@ -302,6 +372,8 @@ body.dark .oos-badge{background:#cf5a6a}
 
   function money(n){ return '\u20b9' + Number(n || 0).toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2}); }
 
+  function moneyPlain(n){ return '\u20b9' + Number(n || 0).toLocaleString('en-IN'); }
+
   function splitList(v){
     if (Array.isArray(v)) return v.map(x => String(x).trim()).filter(Boolean);
     if (typeof v === 'string') return v.split(',').map(x => x.trim()).filter(Boolean);
@@ -360,6 +432,21 @@ body.dark .oos-badge{background:#cf5a6a}
     }));
   }
 
+  function renderInfoCard(selected){
+    const allSizes = [...new Set(variants.flatMap(v => v.sizes.map(x => x.size)).filter(Boolean))];
+    const allColors = [...new Set(variants.map(v => v.color).filter(Boolean))];
+    const currentPrice = Number(selected ? selected.price : product.price || 0);
+    const candidateMrp = selected && selected.mrp ? Number(selected.mrp) : Number(product.mrp || 0);
+
+    $('ic-category').textContent = [product.category, product.subcategory].filter(Boolean).join(' / ');
+    $('ic-name').textContent = product.name || '';
+    $('ic-price').textContent = moneyPlain(currentPrice);
+    $('ic-mrp').textContent = candidateMrp > currentPrice ? moneyPlain(candidateMrp) : '';
+    $('ic-mrp').style.display = candidateMrp > currentPrice ? 'block' : 'none';
+    $('ic-sizes').textContent = allSizes.join(', ');
+    $('ic-colors').textContent = allColors.join(', ');
+  }
+
   function renderSelection(){
     const v = variants[selectedVariant];
     if (!v) return;
@@ -382,14 +469,12 @@ body.dark .oos-badge{background:#cf5a6a}
       `<button type="button" class="size-btn ${j === selectedSize ? 'active' : ''}" onclick="selectSize(${j})">${esc(item.size)}</button>`
     ).join('');
 
-    $('p-price').textContent = money(s ? s.price : product.price);
-    $('p-mrp').textContent = mrp ? money(mrp) : '';
-    $('p-mrp').style.display = mrp ? 'inline' : 'none';
+    renderInfoCard(s);
 
     const lines = ["Hi M&Z Women's Wear, I want to order:", product.name || ''];
     if (v.color) lines.push('Colour: ' + v.color);
     if (s) lines.push('Size: ' + s.size);
-    if (s) lines.push('Price: ' + money(s.price));
+    if (s) lines.push('Price: ' + moneyPlain(s.price));
     const wa = $('p-wa');
     if (!outOfStock) wa.href = `https://wa.me/${MZ_WHATSAPP}?text=${encodeURIComponent(lines.join('\n'))}`;
   }
@@ -485,10 +570,6 @@ body.dark .oos-badge{background:#cf5a6a}
     main.style.display = images[0] ? 'block' : 'none';
 
     $('thumbs').innerHTML = images.map((url,i)=>`<img src="${esc(url)}" alt="Photo ${i+1}" class="${i===0?'active':''}" onclick="setMain('${esc(url)}', this)">`).join('');
-
-    $('p-category').textContent = (product.category || '') + (product.subcategory ? ' / ' + product.subcategory : '');
-
-    $('p-name').textContent = product.name || '';
 
     outOfStock = (product.in_stock === false) || (product.stock_qty !== undefined && product.stock_qty !== null && Number(product.stock_qty) <= 0);
 
