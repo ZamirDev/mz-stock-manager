@@ -1,33 +1,28 @@
 import { useState, useEffect } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Switch, Image, Platform } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
 import { storage } from '../database/storageAdapter.cloud';
 import { showAlert, showConfirm } from '../utils/alerts';
 import { colors, typography } from '../constants/theme';
-import { fetchWebsiteCategories, syncProductToWebsite, deleteWebsiteProduct, uploadWebsiteImage } from '../services/websiteCatalogSync';
+import { fetchWebsiteCategories, syncProductToWebsite, deleteWebsiteProduct } from '../services/websiteCatalogSync';
+import VariantEditor, { buildVariantsFromProduct, summarizeVariants } from '../components/VariantEditor';
 
 export default function EditProduct({ route, navigation }) {
   const { productId } = route.params;
 
   const [product, setProduct] = useState(null);
   const [baseName, setBaseName] = useState('');
-  const [color, setColor] = useState('');
-  const [size, setSize] = useState('');
   const [purchasePrice, setPurchasePrice] = useState('');
-  const [sellingPrice, setSellingPrice] = useState('');
   const [currentStock, setCurrentStock] = useState('');
   const [minStockLevel, setMinStockLevel] = useState('');
   const [addStock, setAddStock] = useState('');
 
-  // Website/catalog fields
+  // Website/catalog fields (single source of truth)
   const [showOnWebsite, setShowOnWebsite] = useState(false);
   const [category, setCategory] = useState('');
   const [subcategory, setSubcategory] = useState('');
   const [mrp, setMrp] = useState('');
-  const [sizes, setSizes] = useState('');
-  const [colors, setColors] = useState('');
   const [description, setDescription] = useState('');
-  const [imageUrls, setImageUrls] = useState([]);
-  const [uploadingImages, setUploadingImages] = useState(false);
+  const [variants, setVariants] = useState([]);
   const [websiteProductId, setWebsiteProductId] = useState(null);
   const [websiteCategories, setWebsiteCategories] = useState([]);
   const [saving, setSaving] = useState(false);
@@ -46,35 +41,22 @@ export default function EditProduct({ route, navigation }) {
     }
   };
 
-  const normalizeImageList = (value, fallback) => {
-    if (Array.isArray(value)) return value.filter(Boolean);
-    if (typeof value === 'string' && value.trim()) {
-      return value.split(',').map(v => v.trim()).filter(Boolean);
-    }
-    if (fallback) return [fallback];
-    return [];
-  };
-
   const loadProduct = async () => {
     try {
       const result = await storage.getProduct(productId);
       if (result) {
         setProduct(result);
         setBaseName(result.base_name || '');
-        setColor(result.color || '');
-        setSize(result.size || '');
         setPurchasePrice((result.purchase_price ?? '').toString());
-        setSellingPrice((result.selling_price ?? '').toString());
         setCurrentStock((result.current_stock ?? 0).toString());
         setMinStockLevel((result.min_stock_level ?? 5).toString());
 
         setShowOnWebsite(!!result.show_on_website);
         setCategory(result.category || '');
+        setSubcategory(result.subcategory || '');
         setMrp(result.mrp === null || result.mrp === undefined ? '' : String(result.mrp));
-        setSizes(Array.isArray(result.sizes) ? result.sizes.join(', ') : (result.sizes || ''));
-        setColors(Array.isArray(result.colors) ? result.colors.join(', ') : (result.colors || ''));
         setDescription(result.description || '');
-        setImageUrls(normalizeImageList(result.image_urls, result.image_url));
+        setVariants(buildVariantsFromProduct(result));
         setWebsiteProductId(result.website_product_id || null);
       }
     } catch (error) {
@@ -82,48 +64,15 @@ export default function EditProduct({ route, navigation }) {
     }
   };
 
-  const pickImages = async () => {
-    if (Platform.OS !== 'web') {
-      showAlert('Not supported', 'Image upload from device is currently supported on web.');
+  const handleUpdate = async () => {
+    if (!baseName) {
+      showAlert('Error', 'Name is required');
       return;
     }
-    try {
-      const input = document.createElement('input');
-      input.type = 'file';
-      input.accept = 'image/jpeg,image/png,image/webp';
-      input.multiple = true;
-      input.onchange = async (e) => {
-        const files = Array.from(e.target.files || []);
-        if (!files.length) return;
-        setUploadingImages(true);
-        try {
-          const uploaded = [];
-          for (const file of files) {
-            const url = await uploadWebsiteImage(file);
-            uploaded.push(url);
-          }
-          setImageUrls((prev) => [...prev, ...uploaded]);
-          showAlert('Success', `${uploaded.length} image(s) uploaded.`);
-        } catch (err) {
-          showAlert('Upload failed', err.message || 'Could not upload image');
-        } finally {
-          setUploadingImages(false);
-          input.value = '';
-        }
-      };
-      input.click();
-    } catch (err) {
-      showAlert('Error', err.message || 'Could not open file picker');
-    }
-  };
-
-  const removeImage = (url) => {
-    setImageUrls((prev) => prev.filter((u) => u !== url));
-  };
-
-  const handleUpdate = async () => {
-    if (!baseName || !sellingPrice) {
-      showAlert('Error', 'Name and Selling Price are required');
+    const summary = summarizeVariants(variants);
+    const valid = summary.variants.some(v => v.color && v.sizes.length && v.sizes.every(s => s.price > 0));
+    if (!valid) {
+      showAlert('Error', 'Please add at least one Colour with a Size and Price');
       return;
     }
     if (showOnWebsite && !category.trim()) {
@@ -131,24 +80,28 @@ export default function EditProduct({ route, navigation }) {
       return;
     }
 
+    const finalMrp = mrp === '' ? null : parseFloat(mrp);
+    const finalDescription = description.trim() || baseName.trim();
+
     setSaving(true);
     try {
       const updates = {
         base_name: baseName.trim(),
-        color: color.trim(),
-        size: size.trim(),
+        color: summary.color,
+        size: summary.size,
         purchase_price: parseFloat(purchasePrice) || 0,
-        selling_price: parseFloat(sellingPrice),
+        selling_price: summary.sellingPrice,
         current_stock: parseInt(currentStock, 10) || 0,
         min_stock_level: parseInt(minStockLevel, 10) || 0,
         show_on_website: showOnWebsite,
         category: category.trim(),
-      subcategory: subcategory.trim(),
-        mrp: mrp === '' ? null : parseFloat(mrp),
-        sizes: sizes.trim() || size.trim(),
-        colors: colors.trim() || color.trim(),
-        description: description.trim(),
-        image_urls: imageUrls,
+        subcategory: subcategory.trim(),
+        mrp: Number.isFinite(finalMrp) ? finalMrp : null,
+        sizes: summary.sizes,
+        colors: summary.colors,
+        variants: summary.variants,
+        image_urls: summary.imageUrls,
+        description: finalDescription,
         website_product_id: websiteProductId,
       };
 
@@ -196,16 +149,12 @@ export default function EditProduct({ route, navigation }) {
   const handleDeleteProduct = () => {
     showConfirm(
       'Delete Product?',
-      'Are you sure you want to delete ' + baseName + (color ? ' ' + color : '') + (size ? ' ' + size : '') + '?',
+      'Are you sure you want to delete ' + baseName + '?',
       async () => {
         try {
-          // remove from website catalog too
           if (websiteProductId) {
-            try {
-              await deleteWebsiteProduct(websiteProductId);
-            } catch (e) {
-              console.log('Website delete failed (continuing):', e?.message || e);
-            }
+            try { await deleteWebsiteProduct(websiteProductId); }
+            catch (e) { console.log('Website delete failed (continuing):', e?.message || e); }
           }
           await storage.deleteProduct(productId);
           showAlert('Deleted', 'Product deleted successfully', [
@@ -226,6 +175,11 @@ export default function EditProduct({ route, navigation }) {
       </View>
     );
   }
+
+  const mainCategories = (websiteCategories || []).filter(c => !c.parent_name);
+  const subCategories = (websiteCategories || []).filter(
+    c => c.parent_name && category && c.parent_name.toLowerCase() === category.toLowerCase()
+  );
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer} keyboardShouldPersistTaps="handled">
@@ -263,21 +217,47 @@ export default function EditProduct({ route, navigation }) {
         onChangeText={setBaseName}
       />
 
-      <Text style={styles.label}>Color</Text>
+      <Text style={styles.label}>Category {showOnWebsite ? '*' : '(for website)'}</Text>
       <TextInput
         style={styles.input}
-        placeholder="e.g., Red"
-        value={color}
-        onChangeText={setColor}
+        placeholder="e.g., Nightwear / Kurti / Co-ord Set"
+        value={category}
+        onChangeText={setCategory}
       />
+      {mainCategories.length > 0 && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsRow}>
+          {mainCategories.map((c) => (
+            <TouchableOpacity
+              key={c.id}
+              style={[styles.chip, category === c.name && styles.chipActive]}
+              onPress={() => { setCategory(c.name); setSubcategory(''); }}
+            >
+              <Text style={[styles.chipText, category === c.name && styles.chipTextActive]}>{c.name}</Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      )}
 
-      <Text style={styles.label}>Size</Text>
+      <Text style={styles.label}>Subcategory (optional)</Text>
       <TextInput
         style={styles.input}
-        placeholder="e.g., XL"
-        value={size}
-        onChangeText={setSize}
+        placeholder="e.g., Cotton Kurti / Anarkali"
+        value={subcategory}
+        onChangeText={setSubcategory}
       />
+      {subCategories.length > 0 && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsRow}>
+          {subCategories.map((c) => (
+            <TouchableOpacity
+              key={c.id}
+              style={[styles.chip, subcategory === c.name && styles.chipActive]}
+              onPress={() => setSubcategory(c.name)}
+            >
+              <Text style={[styles.chipText, subcategory === c.name && styles.chipTextActive]}>{c.name}</Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      )}
 
       <Text style={styles.label}>Purchase Price</Text>
       <TextInput
@@ -288,12 +268,12 @@ export default function EditProduct({ route, navigation }) {
         keyboardType="numeric"
       />
 
-      <Text style={styles.label}>Selling Price *</Text>
+      <Text style={styles.label}>MRP (original price shown struck through)</Text>
       <TextInput
         style={styles.input}
         placeholder="0"
-        value={sellingPrice}
-        onChangeText={setSellingPrice}
+        value={mrp}
+        onChangeText={setMrp}
         keyboardType="numeric"
       />
 
@@ -315,134 +295,31 @@ export default function EditProduct({ route, navigation }) {
         keyboardType="numeric"
       />
 
-      {/* Website sync section */}
+      <Text style={styles.label}>Description</Text>
+      <TextInput
+        style={[styles.input, styles.multiline]}
+        placeholder="Fabric, fit, details..."
+        value={description}
+        onChangeText={setDescription}
+        multiline
+      />
+
+      <VariantEditor value={variants} onChange={setVariants} />
+
       <View style={styles.websiteSection}>
-        <View style={styles.switchRow}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.sectionTitle}>Show on MZ Website</Text>
-            <Text style={styles.sectionHint}>Tick this to publish/update this product on the customer website.</Text>
-          </View>
-          <Switch
-            value={showOnWebsite}
-            onValueChange={(val) => {
-              setShowOnWebsite(val);
-              if (val) {
-                if (!sizes && size) setSizes(size);
-                if (!colors && color) setColors(color);
-                if (!mrp && sellingPrice) setMrp(String(sellingPrice));
-              }
-            }}
-            trackColor={{ false: colors.milkTea, true: colors.sakura }}
-            thumbColor={showOnWebsite ? colors.white : '#f4f3f4'}
-          />
-        </View>
-
-        {showOnWebsite && (
-          <View style={{ marginTop: 10 }}>
-            <TouchableOpacity
-              style={styles.autofillBtn}
-              onPress={() => {
-                if (size) setSizes(size);
-                if (color) setColors(color);
-                if (sellingPrice) setMrp(String(sellingPrice));
-                if (baseName && !description) setDescription(baseName.trim());
-              }}
-            >
-              <Text style={styles.autofillBtnText}>↘ Auto-fill website fields from product details</Text>
-            </TouchableOpacity>
-
-            <Text style={styles.label}>Category (for website) *</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="e.g., Nightwear / Kurti / Co-ord Set"
-              value={category}
-              onChangeText={setCategory}
-            />
-            {websiteCategories.length > 0 && (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsRow}>
-                {websiteCategories.map((c) => (
-                  <TouchableOpacity
-                    key={c.id}
-                    style={[styles.chip, category === c.name && styles.chipActive]}
-                    onPress={() => setCategory(c.name)}
-                  >
-                    <Text style={[styles.chipText, category === c.name && styles.chipTextActive]}>{c.name}</Text>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-            )}
-
-            <Text style={styles.label}>Subcategory (optional)</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="e.g., Cotton Kurti / Anarkali"
-              value={subcategory}
-              onChangeText={setSubcategory}
-            />
-            {(() => { const subs = (websiteCategories||[]).filter(c => c.parent_name && category && c.parent_name.toLowerCase() === category.toLowerCase()); return subs.length > 0 ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsRow}>
-                {subs.map((c) => (
-                  <TouchableOpacity key={c.id} style={[styles.chip, subcategory === c.name && styles.chipActive]} onPress={() => setSubcategory(c.name)}>
-                    <Text style={[styles.chipText, subcategory === c.name && styles.chipTextActive]}>{c.name}</Text>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-            ) : null; })()}
-
-            <Text style={styles.label}>MRP (optional)</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="e.g., 999"
-              value={mrp}
-              onChangeText={setMrp}
-              keyboardType="numeric"
-            />
-
-            <Text style={styles.label}>Sizes for website (comma separated)</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="e.g., M, L, XL, XXL (defaults to Size above)"
-              value={sizes}
-              onChangeText={setSizes}
-            />
-
-            <Text style={styles.label}>Colors for website (comma separated)</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="e.g., Red, Blue (defaults to Color above)"
-              value={colors}
-              onChangeText={setColors}
-            />
-
-            <Text style={styles.label}>Description</Text>
-            <TextInput
-              style={[styles.input, styles.multiline]}
-              placeholder="Fabric, fit, details..."
-              value={description}
-              onChangeText={setDescription}
-              multiline
-            />
-
-            <Text style={styles.label}>Product Images</Text>
-            <TouchableOpacity style={styles.uploadBtn} onPress={pickImages} disabled={uploadingImages}>
-              <Text style={styles.uploadBtnText}>{uploadingImages ? 'Uploading...' : '+ Add Images'}</Text>
-            </TouchableOpacity>
-            <Text style={styles.helperText}>Select one or more images (JPG/PNG/WebP). They will be uploaded and shown on the website.</Text>
-
-            {imageUrls.length > 0 && (
-              <View style={styles.imagesWrap}>
-                {imageUrls.map((url, idx) => (
-                  <View key={`${url}-${idx}`} style={styles.imageCard}>
-                    <Image source={{ uri: url }} style={styles.previewImage} />
-                    <TouchableOpacity style={styles.removeImageBtn} onPress={() => removeImage(url)}>
-                      <Text style={styles.removeImageText}>Remove</Text>
-                    </TouchableOpacity>
-                  </View>
-                ))}
-              </View>
-            )}
-          </View>
-        )}
+        <TouchableOpacity
+          style={[styles.websiteButton, showOnWebsite && styles.websiteButtonActive]}
+          onPress={() => setShowOnWebsite(!showOnWebsite)}
+        >
+          <Text style={[styles.websiteButtonText, showOnWebsite && styles.websiteButtonTextActive]}>
+            {showOnWebsite ? '🌐 Show on MZ Website: ON' : '🌐 Show on MZ Website: OFF'}
+          </Text>
+        </TouchableOpacity>
+        <Text style={styles.sectionHint}>
+          {showOnWebsite
+            ? 'This product and all its colour/size/price variants will be published on the MZ website.'
+            : 'Tap to publish this product on the customer website.'}
+        </Text>
       </View>
 
       <TouchableOpacity style={[styles.updateButton, saving && { opacity: 0.7 }]} onPress={handleUpdate} disabled={saving}>
@@ -580,21 +457,31 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.milkTea,
   },
-  switchRow: {
-    flexDirection: 'row',
+  websiteButton: {
+    backgroundColor: '#F7EDF2',
+    borderWidth: 1,
+    borderColor: '#EADDE4',
+    borderRadius: 8,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
     alignItems: 'center',
-    gap: 12,
+  },
+  websiteButtonActive: {
+    backgroundColor: colors.sakura,
+    borderColor: colors.sakura,
+  },
+  websiteButtonText: {
+    color: colors.aloewood,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  websiteButtonTextActive: {
+    color: colors.white,
   },
   sectionHint: {
     ...typography.bodySmall,
-    marginTop: 4,
+    marginTop: 8,
     color: colors.aloewood,
-  },
-  helperText: {
-    ...typography.bodySmall,
-    marginTop: 6,
-    color: colors.aloewood,
-    fontStyle: 'italic',
   },
   chipsRow: {
     marginTop: 8,
@@ -620,63 +507,5 @@ const styles = StyleSheet.create({
   },
   chipTextActive: {
     color: colors.white,
-  },
-  uploadBtn: {
-    backgroundColor: '#F7EDF2',
-    borderWidth: 1,
-    borderColor: colors.sakura,
-    borderStyle: 'dashed',
-    borderRadius: 8,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    alignItems: 'center',
-  },
-  uploadBtnText: {
-    color: colors.sakura,
-    fontWeight: '700',
-    fontSize: 14,
-  },
-  autofillBtn: {
-    backgroundColor: '#FFF4F7',
-    borderWidth: 1,
-    borderColor: '#F0C9D6',
-    borderRadius: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    marginBottom: 6,
-  },
-  autofillBtnText: {
-    color: colors.sakura,
-    fontWeight: '700',
-    fontSize: 13,
-  },
-  imagesWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-    marginTop: 12,
-  },
-  imageCard: {
-    width: 110,
-  },
-  previewImage: {
-    width: 110,
-    height: 110,
-    borderRadius: 8,
-    backgroundColor: '#f3e8ee',
-  },
-  removeImageBtn: {
-    marginTop: 6,
-    backgroundColor: '#fff0f3',
-    borderRadius: 6,
-    paddingVertical: 6,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#f2ccd6',
-  },
-  removeImageText: {
-    color: '#b23a5a',
-    fontSize: 12,
-    fontWeight: '600',
   },
 });

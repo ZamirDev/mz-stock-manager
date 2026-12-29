@@ -1,26 +1,23 @@
 import { useEffect, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Image, Platform } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
 import { storage } from '../database/storageAdapter.cloud';
 import { showAlert } from '../utils/alerts';
 import { colors, typography } from '../constants/theme';
-import { fetchWebsiteCategories, syncProductToWebsite, uploadWebsiteImage } from '../services/websiteCatalogSync';
+import { fetchWebsiteCategories, syncProductToWebsite } from '../services/websiteCatalogSync';
+import VariantEditor, { summarizeVariants } from '../components/VariantEditor';
 
 export default function AddProduct({ navigation }) {
   const [baseName, setBaseName] = useState('');
-  const [color, setColor] = useState('');
-  const [size, setSize] = useState('');
   const [purchasePrice, setPurchasePrice] = useState('');
-  const [sellingPrice, setSellingPrice] = useState('');
   const [stock, setStock] = useState('');
 
-  // Single set of website/catalog fields (shared with the form above - no duplicate entry)
+  // Website/catalog fields (single source of truth)
   const [showOnWebsite, setShowOnWebsite] = useState(false);
   const [category, setCategory] = useState('');
   const [subcategory, setSubcategory] = useState('');
   const [mrp, setMrp] = useState('');
   const [description, setDescription] = useState('');
-  const [imageUrls, setImageUrls] = useState([]);
-  const [uploadingImages, setUploadingImages] = useState(false);
+  const [variants, setVariants] = useState([]);
   const [websiteCategories, setWebsiteCategories] = useState([]);
   const [saving, setSaving] = useState(false);
 
@@ -33,60 +30,26 @@ export default function AddProduct({ navigation }) {
       const cats = await fetchWebsiteCategories();
       setWebsiteCategories(cats);
     } catch (e) {
-      // non-blocking; category can still be typed manually
       console.log('Could not load website categories:', e?.message || e);
     }
   };
 
-  const generateSKU = () => {
+  const generateSKU = (summary) => {
     const base = baseName.substring(0, 3).toUpperCase() || 'PRD';
-    const col = (color || 'NA').split(',')[0].trim().substring(0, 3).toUpperCase();
-    const sz = (size || 'NA').split(',')[0].trim().toUpperCase();
+    const col = (summary.color || 'NA').split(',')[0].trim().substring(0, 3).toUpperCase();
+    const sz = (summary.size || 'NA').split(',')[0].trim().toUpperCase();
     return `${base}-${col}-${sz}-${Date.now()}`;
   };
 
-  const pickImages = async () => {
-    if (Platform.OS !== 'web') {
-      showAlert('Not supported', 'Image upload from device is currently supported on web.');
+  const handleAddProduct = async () => {
+    if (!baseName || !stock) {
+      showAlert('Error', 'Please fill Name and Stock');
       return;
     }
-    try {
-      const input = document.createElement('input');
-      input.type = 'file';
-      input.accept = 'image/jpeg,image/png,image/webp';
-      input.multiple = true;
-      input.onchange = async (e) => {
-        const files = Array.from(e.target.files || []);
-        if (!files.length) return;
-        setUploadingImages(true);
-        try {
-          const uploaded = [];
-          for (const file of files) {
-            const url = await uploadWebsiteImage(file);
-            uploaded.push(url);
-          }
-          setImageUrls((prev) => [...prev, ...uploaded]);
-          showAlert('Success', `${uploaded.length} image(s) uploaded.`);
-        } catch (err) {
-          showAlert('Upload failed', err.message || 'Could not upload image');
-        } finally {
-          setUploadingImages(false);
-          input.value = '';
-        }
-      };
-      input.click();
-    } catch (err) {
-      showAlert('Error', err.message || 'Could not open file picker');
-    }
-  };
-
-  const removeImage = (url) => {
-    setImageUrls((prev) => prev.filter((u) => u !== url));
-  };
-
-  const handleAddProduct = async () => {
-    if (!baseName || !sellingPrice || !stock) {
-      showAlert('Error', 'Please fill Name, Selling Price, and Stock');
+    const summary = summarizeVariants(variants);
+    const valid = summary.variants.some(v => v.color && v.sizes.length && v.sizes.every(s => s.price > 0));
+    if (!valid) {
+      showAlert('Error', 'Please add at least one Colour with a Size and Price');
       return;
     }
     if (showOnWebsite && !category.trim()) {
@@ -94,32 +57,31 @@ export default function AddProduct({ navigation }) {
       return;
     }
 
-    // One source of truth for both stock manager and MZ Website
-    const finalSizes = size.trim();
-    const finalColors = color.trim();
-    const finalMrp = mrp === '' ? parseFloat(sellingPrice) : parseFloat(mrp);
+    const sku = generateSKU(summary);
+    const finalMrp = mrp === '' ? null : parseFloat(mrp);
     const finalDescription = description.trim() || baseName.trim();
-    const sku = generateSKU();
+    const finalStock = parseInt(stock, 10) || 0;
 
     setSaving(true);
     try {
       const result = await storage.insertProduct({
         base_name: baseName.trim(),
-        color: finalColors,
-        size: finalSizes,
+        color: summary.color,
+        size: summary.size,
         sku,
         purchase_price: parseFloat(purchasePrice) || 0,
-        selling_price: parseFloat(sellingPrice),
-        current_stock: parseInt(stock, 10) || 0,
-        // website fields (same values as the single form above)
+        selling_price: summary.sellingPrice,
+        current_stock: finalStock,
+        // website fields (single source of truth)
         show_on_website: showOnWebsite,
         category: category.trim(),
         subcategory: subcategory.trim(),
         mrp: Number.isFinite(finalMrp) ? finalMrp : null,
-        sizes: finalSizes,
-        colors: finalColors,
+        sizes: summary.sizes,
+        colors: summary.colors,
+        variants: summary.variants,
+        image_urls: summary.imageUrls,
         description: finalDescription,
-        image_urls: imageUrls,
       });
 
       const savedId = result?.lastInsertRowId || result?.data?.id;
@@ -129,26 +91,27 @@ export default function AddProduct({ navigation }) {
           const productForSync = {
             id: savedId,
             base_name: baseName.trim(),
-            color: finalColors,
-            size: finalSizes,
-            selling_price: parseFloat(sellingPrice),
+            color: summary.color,
+            size: summary.size,
+            selling_price: summary.sellingPrice,
             mrp: Number.isFinite(finalMrp) ? finalMrp : null,
             category: category.trim(),
             subcategory: subcategory.trim(),
-            sizes: finalSizes,
-            colors: finalColors,
+            sizes: summary.sizes,
+            colors: summary.colors,
+            variants: summary.variants,
+            image_urls: summary.imageUrls,
             description: finalDescription,
-            image_urls: imageUrls,
             show_on_website: showOnWebsite,
             website_product_id: null,
-            current_stock: parseInt(stock, 10) || 0,
+            current_stock: finalStock,
           };
           const syncResult = await syncProductToWebsite(productForSync, async (websiteProductId) => {
             try { await storage.updateProduct(savedId, { website_product_id: websiteProductId }); }
             catch (e) { console.log('Could not save website_product_id locally:', e?.message || e); }
           });
           if (syncResult?.synced) websiteMessage = '\n\n✅ Also published to MZ website.';
-          else if (syncResult?.reason === 'missing_website_columns') websiteMessage = '\n\n⚠️ Saved in stock manager. Run database/supabase-setup-one-project.sql in your Supabase (SQL Editor) to enable website-sync tracking.';
+          else if (syncResult?.reason === 'missing_website_columns') websiteMessage = '\n\n⚠️ Saved in stock manager. Run the variants SQL in your Supabase (SQL Editor) to enable website-sync tracking.';
           else if (showOnWebsite && syncResult?.skipped) websiteMessage = `\n\n⚠️ Saved in stock manager, but website sync was skipped (${syncResult.reason || 'unknown'}).`;
         } catch (syncErr) {
           websiteMessage = `\n\n⚠️ Saved in stock manager, but website sync failed: ${syncErr.message}`;
@@ -159,16 +122,13 @@ export default function AddProduct({ navigation }) {
 
       // Clear form
       setBaseName('');
-      setColor('');
-      setSize('');
       setPurchasePrice('');
-      setSellingPrice('');
       setStock('');
       setCategory('');
       setSubcategory('');
       setMrp('');
       setDescription('');
-      setImageUrls([]);
+      setVariants([]);
       setShowOnWebsite(false);
     } catch (error) {
       showAlert('Error', error.message);
@@ -236,22 +196,6 @@ export default function AddProduct({ navigation }) {
         </ScrollView>
       )}
 
-      <Text style={styles.label}>Color (comma separated for multiple colors)</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="e.g., Red or Red, Blue"
-        value={color}
-        onChangeText={setColor}
-      />
-
-      <Text style={styles.label}>Size (comma separated for multiple sizes)</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="e.g., XL or M, L, XL, XXL"
-        value={size}
-        onChangeText={setSize}
-      />
-
       <Text style={styles.label}>Purchase Price (optional)</Text>
       <TextInput
         style={styles.input}
@@ -261,19 +205,10 @@ export default function AddProduct({ navigation }) {
         keyboardType="numeric"
       />
 
-      <Text style={styles.label}>Selling Price *</Text>
+      <Text style={styles.label}>MRP (optional - original price shown struck through)</Text>
       <TextInput
         style={styles.input}
-        placeholder="e.g., 800"
-        value={sellingPrice}
-        onChangeText={setSellingPrice}
-        keyboardType="numeric"
-      />
-
-      <Text style={styles.label}>MRP (optional - defaults to Selling Price)</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="e.g., 999"
+        placeholder="e.g., 499"
         value={mrp}
         onChangeText={setMrp}
         keyboardType="numeric"
@@ -297,24 +232,7 @@ export default function AddProduct({ navigation }) {
         multiline
       />
 
-      <Text style={styles.label}>Product Images</Text>
-      <TouchableOpacity style={styles.uploadBtn} onPress={pickImages} disabled={uploadingImages}>
-        <Text style={styles.uploadBtnText}>{uploadingImages ? 'Uploading...' : '+ Add Images'}</Text>
-      </TouchableOpacity>
-      <Text style={styles.helperText}>Select one or more images (JPG/PNG/WebP). They will be shown on the website.</Text>
-
-      {imageUrls.length > 0 && (
-        <View style={styles.imagesWrap}>
-          {imageUrls.map((url, idx) => (
-            <View key={`${url}-${idx}`} style={styles.imageCard}>
-              <Image source={{ uri: url }} style={styles.previewImage} />
-              <TouchableOpacity style={styles.removeImageBtn} onPress={() => removeImage(url)}>
-                <Text style={styles.removeImageText}>Remove</Text>
-              </TouchableOpacity>
-            </View>
-          ))}
-        </View>
-      )}
+      <VariantEditor value={variants} onChange={setVariants} />
 
       <View style={styles.websiteSection}>
         <TouchableOpacity
@@ -327,7 +245,7 @@ export default function AddProduct({ navigation }) {
         </TouchableOpacity>
         <Text style={styles.sectionHint}>
           {showOnWebsite
-            ? 'This product will be published on the MZ website using the details above. No extra fields needed.'
+            ? 'This product and all its colour/size/price variants will be published on the MZ website.'
             : 'Tap to publish this product on the customer website.'}
         </Text>
       </View>
@@ -437,12 +355,6 @@ const styles = StyleSheet.create({
     marginTop: 8,
     color: colors.aloewood,
   },
-  helperText: {
-    ...typography.bodySmall,
-    marginTop: 6,
-    color: colors.aloewood,
-    fontStyle: 'italic',
-  },
   chipsRow: {
     marginTop: 8,
     marginBottom: 4,
@@ -467,49 +379,5 @@ const styles = StyleSheet.create({
   },
   chipTextActive: {
     color: colors.white,
-  },
-  uploadBtn: {
-    backgroundColor: '#F7EDF2',
-    borderWidth: 1,
-    borderColor: colors.sakura,
-    borderStyle: 'dashed',
-    borderRadius: 8,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    alignItems: 'center',
-  },
-  uploadBtnText: {
-    color: colors.sakura,
-    fontWeight: '700',
-    fontSize: 14,
-  },
-  imagesWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-    marginTop: 12,
-  },
-  imageCard: {
-    width: 110,
-  },
-  previewImage: {
-    width: 110,
-    height: 110,
-    borderRadius: 8,
-    backgroundColor: '#f3e8ee',
-  },
-  removeImageBtn: {
-    marginTop: 6,
-    backgroundColor: '#fff0f3',
-    borderRadius: 6,
-    paddingVertical: 6,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#f2ccd6',
-  },
-  removeImageText: {
-    color: '#b23a5a',
-    fontSize: 12,
-    fontWeight: '600',
   },
 });

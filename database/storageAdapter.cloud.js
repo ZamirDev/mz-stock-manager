@@ -2,7 +2,7 @@
 
 const WEBSITE_FIELDS = [
   'category', 'subcategory', 'mrp', 'description', 'image_url', 'image_urls', 'sizes', 'colors',
-  'show_on_website', 'website_product_id'
+  'variants', 'show_on_website', 'website_product_id'
 ];
 
 const LOCAL_WEB_FIELDS_KEY = 'mz_stock_webfields_v1';
@@ -59,6 +59,9 @@ const pickWebsiteFields = (p = {}) => {
     out.colors = out.colors.split(',').map(s => s.trim()).filter(Boolean);
   }
   if (out.mrp === '' ) out.mrp = null;
+  if (typeof out.variants === 'string') {
+    try { out.variants = JSON.parse(out.variants); } catch { out.variants = []; }
+  }
   if (out.show_on_website !== undefined) out.show_on_website = !!out.show_on_website;
   // Don't send undefined values
   Object.keys(out).forEach(k => out[k] === undefined && delete out[k]);
@@ -129,6 +132,7 @@ export const storage = {
     });
 
     if (error) throw error;
+    if (data?.id) cacheLocalWebFields(data.id, data);
     return { lastInsertRowId: data.id, data };
   },
 

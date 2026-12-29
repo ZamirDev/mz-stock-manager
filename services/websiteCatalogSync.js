@@ -13,22 +13,66 @@ const normalizeImageUrls = (value) => {
   return list.filter(url => /^https?:\/\//i.test(url));
 };
 
+const normalizeVariants = (value) => {
+  let list = value;
+  if (typeof list === 'string') {
+    try { list = JSON.parse(list); } catch { list = []; }
+  }
+  if (!Array.isArray(list)) return [];
+  return list.map((v) => {
+    const color = String(v?.color ?? '').trim();
+    const image_url = normalizeImageUrls(v?.image_url || '')[0] || null;
+    const sizes = (Array.isArray(v?.sizes) ? v.sizes : []).map((s) => ({
+      size: String(s?.size ?? '').trim(),
+      price: Number(s?.price) || 0,
+      mrp: s?.mrp === '' || s?.mrp === null || s?.mrp === undefined ? null : Number(s.mrp),
+    })).filter((s) => s.size);
+    return color || sizes.length ? { color, image_url, sizes } : null;
+  }).filter(Boolean);
+};
+
 export const buildWebsiteProductPayload = (product) => {
   // Website should show only the product name (not color/size appended)
   const name = (product.base_name || '').trim() || 'Product';
-  const imageUrls = normalizeImageUrls(product.image_urls || product.image_url || '');
-  const sizes = normalizeList(product.sizes || product.size || '');
-  const colors = normalizeList(product.colors || product.color || '');
+  const globalImages = normalizeImageUrls(product.image_urls || product.image_url || '');
+  const flatSizes = normalizeList(product.sizes || product.size || '');
+  const flatColors = normalizeList(product.colors || product.color || '');
   const qty = Number(product.current_stock ?? product.stock_qty ?? 0);
+  const basePrice = Number(product.selling_price || product.price || 0);
+  const baseMrp = product.mrp === '' || product.mrp === null || product.mrp === undefined ? null : Number(product.mrp);
+
+  let variants = normalizeVariants(product.variants);
+  if (!variants.length && (flatColors.length || flatSizes.length)) {
+    // Fallback for older products without explicit variants
+    variants = (flatColors.length ? flatColors : ['']).map((color) => ({
+      color,
+      image_url: globalImages[0] || null,
+      sizes: (flatSizes.length ? flatSizes : ['Standard']).map((size) => ({
+        size,
+        price: basePrice,
+        mrp: baseMrp,
+      })),
+    }));
+  }
+
+  const allPrices = variants.flatMap((v) => v.sizes.map((s) => s.price)).filter((p) => p > 0);
+  const minPrice = allPrices.length ? Math.min(...allPrices) : basePrice;
+  const colors = [...new Set(variants.map((v) => v.color).filter(Boolean))];
+  const sizes = [...new Set(variants.flatMap((v) => v.sizes.map((s) => s.size)).filter(Boolean))];
+  const imageUrls = [...new Set([
+    ...variants.map((v) => v.image_url).filter(Boolean),
+    ...globalImages,
+  ])];
 
   return {
     name,
     category: (product.category || 'Other').trim() || 'Other',
     subcategory: (product.subcategory || '').trim() || null,
-    price: Number(product.selling_price || 0),
-    mrp: product.mrp === '' || product.mrp === null || product.mrp === undefined ? null : Number(product.mrp),
+    price: minPrice,
+    mrp: baseMrp,
     sizes,
     colors,
+    variants,
     description: (product.description || '').trim() || null,
     image_url: imageUrls[0] || null,
     image_urls: imageUrls,

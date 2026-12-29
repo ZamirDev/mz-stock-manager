@@ -29,6 +29,7 @@ create table if not exists public.stock_products (
   image_urls text[] default '{}',
   sizes text[] default '{}',
   colors text[] default '{}',
+  variants jsonb default '[]'::jsonb,
   show_on_website boolean default false,
   website_product_id text,
   created_at timestamptz default now(),
@@ -43,6 +44,7 @@ alter table public.stock_products add column if not exists image_url text;
 alter table public.stock_products add column if not exists image_urls text[] default '{}';
 alter table public.stock_products add column if not exists sizes text[] default '{}';
 alter table public.stock_products add column if not exists colors text[] default '{}';
+alter table public.stock_products add column if not exists variants jsonb default '[]'::jsonb;
 alter table public.stock_products add column if not exists show_on_website boolean default false;
 alter table public.stock_products add column if not exists website_product_id text;
 
@@ -54,6 +56,7 @@ alter table public.sales add column if not exists customer_anniversary date;
 -- =========================
 -- subcategory support for website catalog
 alter table public.products add column if not exists subcategory text;
+alter table public.products add column if not exists variants jsonb default '[]'::jsonb;
 alter table public.products add column if not exists in_stock boolean default true;
 alter table public.products add column if not exists stock_qty integer default 0;
 alter table public.categories add column if not exists parent_name text;

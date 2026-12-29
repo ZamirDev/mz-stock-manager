@@ -20,7 +20,7 @@
 
   --bg:#f7f7f7; --white:#ffffff; --ink:#222222; --muted:#777777; --border:#e8e8e8;
 
-  --rose:#a94d70; --rose-dark:#873653; --soft-rose:#f8edf1; --green:#16834a; --card:#ffffff; --input:#ffffff;
+  --rose:#a94d70; --rose-dark:#873653; --soft-rose:#f8edf1; --green:#16834a; --card:#ffffff; --input:#ffffff; --select:#2563eb;
 
 }
 
@@ -28,7 +28,7 @@ body.dark{
 
   --bg:#171316; --white:#1f191d; --ink:#f3ecef; --muted:#c9bcc2; --border:#3a2e35;
 
-  --rose:#e08ab0; --rose-dark:#f0a8c6; --soft-rose:#2a2026; --green:#5fd08f; --card:#211a1f; --input:#2a2127;
+  --rose:#e08ab0; --rose-dark:#f0a8c6; --soft-rose:#2a2026; --green:#5fd08f; --card:#211a1f; --input:#2a2127; --select:#60a5fa;
 
 }
 
@@ -80,15 +80,35 @@ body.dark .btn-link{background:#2a2127;color:var(--rose);border-color:#5a3e4c}
 
 .mrp{font-size:16px;color:#999;text-decoration:line-through}
 
-.meta{margin:10px 0;font-size:14px;color:var(--ink);line-height:1.7}
+.variant-label{font-size:13px;font-weight:800;color:var(--ink);margin:16px 0 8px}
 
-.meta span{color:var(--muted)}
+.variant-cards{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px}
+
+.variant-card{flex:0 0 132px;border:2px solid var(--border);border-radius:10px;background:var(--card);padding:8px;cursor:pointer;text-align:left;color:var(--ink);font-family:inherit}
+
+.variant-card.active{border-color:var(--select);box-shadow:0 0 0 1px var(--select)}
+
+.variant-card img,.variant-noimg{width:100%;height:110px;object-fit:cover;border-radius:6px;background:var(--soft-rose);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted)}
+
+.variant-name{font-size:11px;font-weight:800;margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.variant-prices{margin-top:3px;display:flex;gap:5px;align-items:baseline;flex-wrap:wrap}
+
+.variant-price{font-size:13px;font-weight:900;color:var(--rose-dark)}
+
+.variant-mrp{font-size:11px;color:#999;text-decoration:line-through}
+
+.size-buttons{display:flex;flex-wrap:wrap;gap:8px}
+
+.size-btn{min-width:46px;padding:9px 14px;border:2px solid var(--border);border-radius:8px;background:var(--card);color:var(--ink);font-weight:800;font-size:13px;cursor:pointer;font-family:inherit}
+
+.size-btn.active{border-color:var(--select);box-shadow:0 0 0 1px var(--select)}
 
 .desc{font-size:14px;line-height:1.8;color:var(--muted);margin:14px 0 18px;white-space:pre-wrap}
 
 .actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
 
-.pm-btn{padding:14px 18px;border-radius:8px;font-weight:800;font-size:14px;cursor:pointer;border:1px solid var(--rose);display:inline-block}
+.pm-btn{padding:14px 18px;border-radius:8px;font-weight:800;font-size:14px;cursor:pointer;border:1px solid var(--rose);display:inline-block;text-align:center;font-family:inherit}
 
 .pm-btn.primary{background:var(--rose);color:#fff}
 
@@ -101,6 +121,24 @@ body.dark .btn-link{background:#2a2127;color:var(--rose);border-color:#5a3e4c}
 body.dark .oos-badge{background:#cf5a6a}
 
 .status{padding:50px 20px;text-align:center;color:var(--muted);background:var(--card);border:1px solid var(--border);border-radius:12px}
+
+.cart-panel{position:fixed;right:16px;bottom:16px;width:min(360px,92vw);max-height:75vh;overflow:auto;background:var(--card);color:var(--ink);border:1px solid var(--border);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:14px;z-index:60}
+
+.cart-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:15px}
+
+.cart-head button{border:0;background:transparent;color:var(--muted);font-size:18px;cursor:pointer}
+
+.cart-item{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px}
+
+.cart-item b{font-size:13px}
+
+.cart-item small{display:block;color:var(--muted);margin-top:2px}
+
+.cart-remove{border:0;background:transparent;color:#b23a48;font-weight:800;cursor:pointer;font-size:11px}
+
+.cart-total{font-size:15px;font-weight:900;margin:12px 0}
+
+.cart-panel .pm-btn{width:100%;margin-top:6px}
 
 @media(max-width:900px){.product-page-inner{grid-template-columns:1fr}.name{font-size:26px}}
 
@@ -120,6 +158,8 @@ body.dark .oos-badge{background:#cf5a6a}
 
       <a class="btn-link" href="./">Back to shop</a>
 
+      <button type="button" class="btn-link" id="cart-toggle" onclick="toggleCart()">🛒 Cart (<span id="header-cart-count">0</span>)</button>
+
       <button type="button" class="btn-link" id="theme-toggle" onclick="toggleTheme()">Dark mode</button>
 
     </div>
@@ -128,15 +168,11 @@ body.dark .oos-badge{background:#cf5a6a}
 
 </header>
 
-
-
 <main class="wrap">
 
-  <a class="back-link" href="./">? Back to products</a>
+  <a class="back-link" href="./">← Back to products</a>
 
   <div id="status" class="status">Loading product...</div>
-
-
 
   <div id="product" class="product-page-inner" style="display:none">
 
@@ -164,17 +200,25 @@ body.dark .oos-badge{background:#cf5a6a}
 
       </div>
 
-      <div class="meta" id="p-sizes" style="display:none"></div>
+      <div id="variant-selector" style="display:none">
 
-      <div class="meta" id="p-colors" style="display:none"></div>
+        <div class="variant-label" id="variant-color-label">Colour</div>
+
+        <div class="variant-cards" id="variant-cards"></div>
+
+        <div class="variant-label">Size</div>
+
+        <div class="size-buttons" id="size-buttons"></div>
+
+      </div>
 
       <div class="desc" id="p-desc"></div>
 
       <div class="actions">
 
-        <a id="p-wa" class="pm-btn primary" href="#" target="_blank" rel="noopener">Buy on WhatsApp</a>
+        <button type="button" id="add-to-cart" class="pm-btn secondary" onclick="addToCart()">Add to Cart</button>
 
-        <a class="pm-btn secondary" href="./">Back to shop</a>
+        <a id="p-wa" class="pm-btn primary" href="#" target="_blank" rel="noopener">Buy on WhatsApp</a>
 
       </div>
 
@@ -190,7 +234,17 @@ body.dark .oos-badge{background:#cf5a6a}
 
 </main>
 
+<div id="cart-panel" class="cart-panel" style="display:none">
 
+  <div class="cart-head"><b>Your Cart (<span id="cart-count">0</span>)</b><button type="button" onclick="toggleCart(false)">✕</button></div>
+
+  <div id="cart-items"></div>
+
+  <div class="cart-total" id="cart-total"></div>
+
+  <a id="cart-wa" class="pm-btn primary" href="#" target="_blank" rel="noopener">Order on WhatsApp</a>
+
+</div>
 
 <script>
 
@@ -202,11 +256,13 @@ body.dark .oos-badge{background:#cf5a6a}
 
   const MZ_WHATSAPP = "919727720735";
 
+  const CART_KEY = "mz_cart_v1";
+
   const db = window.supabase.createClient(MZ_SUPABASE_URL, MZ_SUPABASE_KEY);
 
   const $ = (id) => document.getElementById(id);
 
-
+  let product = null, variants = [], selectedVariant = 0, selectedSize = 0, outOfStock = false;
 
   function initTheme(){
 
@@ -242,9 +298,15 @@ body.dark .oos-badge{background:#cf5a6a}
 
   document.addEventListener('DOMContentLoaded', initTheme);
 
-
-
   function esc(v){ return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  function money(n){ return '\u20b9' + Number(n || 0).toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2}); }
+
+  function splitList(v){
+    if (Array.isArray(v)) return v.map(x => String(x).trim()).filter(Boolean);
+    if (typeof v === 'string') return v.split(',').map(x => x.trim()).filter(Boolean);
+    return [];
+  }
 
   function getImages(p){
 
@@ -268,7 +330,131 @@ body.dark .oos-badge{background:#cf5a6a}
 
   window.setMain = setMain;
 
+  function getCart(){ try { return JSON.parse(localStorage.getItem(CART_KEY) || '[]') || []; } catch(e){ return []; } }
 
+  function saveCart(c){ try { localStorage.setItem(CART_KEY, JSON.stringify(c)); } catch(e){} }
+
+  function normalizeVariants(p){
+    let raw = p.variants;
+    if (typeof raw === 'string') { try { raw = JSON.parse(raw); } catch(e){ raw = []; } }
+    const imgs = getImages(p);
+    const flatColors = splitList(p.colors);
+    const flatSizes = splitList(p.sizes);
+    const basePrice = Number(p.price || 0);
+    const baseMrp = Number(p.mrp || 0);
+    const list = (Array.isArray(raw) ? raw : []).map(v => ({
+      color: String(v?.color ?? '').trim(),
+      image_url: v?.image_url || imgs[0] || '',
+      sizes: (Array.isArray(v?.sizes) ? v.sizes : []).map(s => ({
+        size: String(s?.size ?? '').trim(),
+        price: Number(s?.price ?? basePrice) || basePrice,
+        mrp: s?.mrp === '' || s?.mrp == null ? baseMrp : Number(s.mrp)
+      })).filter(s => s.size)
+    })).filter(v => v.color || v.sizes.length);
+
+    if (list.length) return list;
+    return (flatColors.length ? flatColors : ['']).map(color => ({
+      color,
+      image_url: imgs[0] || '',
+      sizes: (flatSizes.length ? flatSizes : ['Standard']).map(size => ({ size, price: basePrice, mrp: baseMrp }))
+    }));
+  }
+
+  function renderSelection(){
+    const v = variants[selectedVariant];
+    if (!v) return;
+    const s = v.sizes[selectedSize] || v.sizes[0];
+    const mrp = s && s.mrp && Number(s.mrp) > Number(s.price) ? s.mrp : null;
+
+    $('variant-color-label').textContent = 'Colour: ' + (v.color || 'Default');
+
+    $('variant-cards').innerHTML = variants.map((item, i) => {
+      const items = item.sizes.map(x => Number(x.price) || 0).filter(x => x > 0);
+      const minP = items.length ? Math.min(...items) : Number(product.price || 0);
+      const maxM = Math.max(...item.sizes.map(x => Number(x.mrp) || 0), Number(product.mrp || 0));
+      const photo = item.image_url
+        ? `<img src="${esc(item.image_url)}" alt="${esc(item.color || 'Colour')}">`
+        : `<div class="variant-noimg">No photo</div>`;
+      return `<button type="button" class="variant-card ${i === selectedVariant ? 'active' : ''}" onclick="selectVariant(${i})">${photo}<div class="variant-name">${esc(item.color || 'Default')}</div><div class="variant-prices"><span class="variant-price">${money(minP)}</span>${maxM > minP ? `<span class="variant-mrp">${money(maxM)}</span>` : ''}</div></button>`;
+    }).join('');
+
+    $('size-buttons').innerHTML = v.sizes.map((item, j) =>
+      `<button type="button" class="size-btn ${j === selectedSize ? 'active' : ''}" onclick="selectSize(${j})">${esc(item.size)}</button>`
+    ).join('');
+
+    $('p-price').textContent = money(s ? s.price : product.price);
+    $('p-mrp').textContent = mrp ? money(mrp) : '';
+    $('p-mrp').style.display = mrp ? 'inline' : 'none';
+
+    const lines = ["Hi M&Z Women's Wear, I want to order:", product.name || ''];
+    if (v.color) lines.push('Colour: ' + v.color);
+    if (s) lines.push('Size: ' + s.size);
+    if (s) lines.push('Price: ' + money(s.price));
+    const wa = $('p-wa');
+    if (!outOfStock) wa.href = `https://wa.me/${MZ_WHATSAPP}?text=${encodeURIComponent(lines.join('\n'))}`;
+  }
+
+  window.selectVariant = function(i){
+    selectedVariant = i;
+    selectedSize = 0;
+    const img = variants[i] && variants[i].image_url;
+    if (img) {
+      const mainImg = $('main-img');
+      mainImg.src = img;
+      document.querySelectorAll('#thumbs img').forEach(el => el.classList.toggle('active', el.getAttribute('src') === img));
+    }
+    renderSelection();
+  };
+
+  window.selectSize = function(j){
+    selectedSize = j;
+    renderSelection();
+  };
+
+  window.addToCart = function(){
+    if (outOfStock) return;
+    const v = variants[selectedVariant];
+    const s = v && v.sizes[selectedSize];
+    if (!s) return;
+    const cart = getCart();
+    const key = `${product.id}|${v.color}|${s.size}`;
+    const existing = cart.find(x => x.key === key);
+    if (existing) existing.qty += 1;
+    else cart.push({ key, productId: product.id, name: product.name, color: v.color, size: s.size, price: s.price, mrp: s.mrp, image: v.image_url, qty: 1 });
+    saveCart(cart);
+    renderCart();
+    const btn = $('add-to-cart');
+    btn.textContent = '✓ Added to Cart';
+    setTimeout(() => { btn.textContent = 'Add to Cart'; }, 1400);
+  };
+
+  window.removeFromCart = function(key){
+    saveCart(getCart().filter(x => x.key !== key));
+    renderCart();
+  };
+
+  window.toggleCart = function(force){
+    const panel = $('cart-panel');
+    const show = typeof force === 'boolean' ? force : panel.style.display === 'none';
+    panel.style.display = show ? 'block' : 'none';
+  };
+
+  function renderCart(){
+    const cart = getCart();
+    const count = cart.reduce((a, x) => a + (Number(x.qty) || 1), 0);
+    const total = cart.reduce((a, x) => a + (Number(x.price) || 0) * (Number(x.qty) || 1), 0);
+    $('header-cart-count').textContent = String(count);
+    $('cart-count').textContent = String(count);
+    $('cart-total').textContent = 'Total: ' + money(total);
+    $('cart-items').innerHTML = cart.length
+      ? cart.map(x => `<div class="cart-item"><div><b>${esc(x.name || 'Product')}</b><small>${esc(x.color || '')}${x.color && x.size ? ' / ' : ''}${esc(x.size || '')} · ${money(x.price)} × ${x.qty}</small></div><button type="button" class="cart-remove" onclick="removeFromCart(${JSON.stringify(x.key).replace(/"/g, '&quot;')})">Remove</button></div>`).join('')
+      : '<div style="font-size:13px;color:var(--muted)">Your cart is empty.</div>';
+    const lines = ["Hi M&Z Women's Wear, I want to order:"];
+    cart.forEach(x => lines.push(`- ${x.name || 'Product'}${x.color ? ' (' + x.color + ')' : ''}${x.size ? ' / Size: ' + x.size : ''} × ${x.qty} = ${money(Number(x.price) * x.qty)}`));
+    lines.push('Total: ' + money(total));
+    $('cart-wa').href = `https://wa.me/${MZ_WHATSAPP}?text=${encodeURIComponent(lines.join('\n'))}`;
+    $('cart-wa').style.display = cart.length ? 'inline-block' : 'none';
+  }
 
   async function load(){
 
@@ -284,69 +470,48 @@ body.dark .oos-badge{background:#cf5a6a}
 
     if (!data) { $('status').textContent = 'Product not found.'; return; }
 
+    product = data;
 
+    document.title = `${product.name || 'Product'} | M&Z Women's Wear`;
 
-    const p = data;
-
-    document.title = `${p.name || 'Product'} | M&Z Women's Wear`;
-
-    const images = getImages(p);
+    const images = getImages(product);
 
     const main = $('main-img');
 
     main.src = images[0] || '';
 
-    main.alt = p.name || 'Product';
+    main.alt = product.name || 'Product';
 
     main.style.display = images[0] ? 'block' : 'none';
 
     $('thumbs').innerHTML = images.map((url,i)=>`<img src="${esc(url)}" alt="Photo ${i+1}" class="${i===0?'active':''}" onclick="setMain('${esc(url)}', this)">`).join('');
 
+    $('p-category').textContent = (product.category || '') + (product.subcategory ? ' / ' + product.subcategory : '');
 
+    $('p-name').textContent = product.name || '';
 
-    $('p-category').textContent = (p.category || '') + (p.subcategory ? ' / ' + p.subcategory : '');
+    outOfStock = (product.in_stock === false) || (product.stock_qty !== undefined && product.stock_qty !== null && Number(product.stock_qty) <= 0);
 
-    $('p-name').textContent = p.name || '';
+    $('p-stock').innerHTML = outOfStock ? '<span class="oos-badge">Not available right now</span>' : '';
 
-    $('p-price').textContent = '₹' + Number(p.price || 0).toLocaleString('en-IN');
+    $('p-desc').textContent = product.description || '';
 
-    const mrp = (p.mrp && Number(p.mrp) > Number(p.price)) ? '₹' + Number(p.mrp).toLocaleString('en-IN') : '';
+    variants = normalizeVariants(product);
+    selectedVariant = 0;
+    selectedSize = 0;
 
-    $('p-mrp').textContent = mrp; $('p-mrp').style.display = mrp ? 'inline' : 'none';
+    $('variant-selector').style.display = variants.length ? 'block' : 'none';
+    if (variants.length && variants[0].image_url) main.src = variants[0].image_url;
+    renderSelection();
+    renderCart();
 
-
-
-    const out = (p.in_stock === false) || (p.stock_qty !== undefined && p.stock_qty !== null && Number(p.stock_qty) <= 0);
-
-    $('p-stock').innerHTML = out ? '<span class="oos-badge">Not available right now</span>' : '';
-
-
-
-    const sizes = Array.isArray(p.sizes) ? p.sizes.join(', ') : (p.sizes || '');
-
-    const colors = Array.isArray(p.colors) ? p.colors.join(', ') : (p.colors || '');
-
-    $('p-sizes').innerHTML = sizes ? `<span>Sizes:</span> ${esc(sizes)}` : '';
-
-    $('p-colors').innerHTML = colors ? `<span>Colours:</span> ${esc(colors)}` : '';
-
-    $('p-sizes').style.display = sizes ? 'block' : 'none';
-
-    $('p-colors').style.display = colors ? 'block' : 'none';
-
-    $('p-desc').textContent = p.description || '';
-
-
-
-    const msg = encodeURIComponent(`Hi M&Z Women's Wear, I want to order:\n${p.name || ''}${sizes ? '\nSize: ' + sizes : ''}${colors ? '\nColour: ' + colors : ''}`);
-
-    const wa = $('p-wa');
-
-    wa.href = `https://wa.me/${MZ_WHATSAPP}?text=${msg}`;
-
-    if (out) { wa.textContent = 'Currently unavailable'; wa.classList.add('disabled'); wa.removeAttribute('href'); }
-
-
+    const wa = $('p-wa'), addBtn = $('add-to-cart');
+    if (outOfStock) {
+      wa.textContent = 'Currently unavailable';
+      wa.classList.add('disabled');
+      wa.removeAttribute('href');
+      addBtn.classList.add('disabled');
+    }
 
     $('status').style.display = 'none';
 
@@ -363,4 +528,3 @@ body.dark .oos-badge{background:#cf5a6a}
 </body>
 
 </html>
-

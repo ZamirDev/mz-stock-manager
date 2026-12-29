@@ -2405,6 +2405,16 @@ function mzProductHTML(product){
 
 
 
+  const variantPrices = [];
+  if (Array.isArray(product.variants)) {
+    product.variants.forEach(function(v){
+      if (Array.isArray(v && v.sizes)) {
+        v.sizes.forEach(function(s){ if (s && Number(s.price) > 0) variantPrices.push(Number(s.price)); });
+      }
+    });
+  }
+  const pricePrefix = (variantPrices.length && Math.min.apply(null, variantPrices) !== Math.max.apply(null, variantPrices)) ? "From " : "";
+
   const mrp = product.mrp && Number(product.mrp) > Number(product.price)
 
     ? `<span class="mz-mrp">₹${Number(product.mrp).toLocaleString("en-IN")}</span>`
@@ -2479,7 +2489,7 @@ function mzProductHTML(product){
 
           <span class="mz-price">
 
-            ₹${Number(product.price || 0).toLocaleString("en-IN")}
+            ${pricePrefix}₹${Number(product.price || 0).toLocaleString("en-IN")}
 
           </span>
 
