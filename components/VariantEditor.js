@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, Image, StyleSheet, Platform } from 'react-native';
 import { colors, typography } from '../constants/theme';
 import { showAlert } from '../utils/alerts';
@@ -11,6 +11,48 @@ const splitList = (value) => {
   if (Array.isArray(value)) return value.map(v => String(v).trim()).filter(Boolean);
   if (typeof value === 'string') return value.split(',').map(v => v.trim()).filter(Boolean);
   return [];
+};
+
+// Convert stored colour-first variants into size-first editor groups
+const groupsFromVariants = (variants = []) => {
+  const order = [];
+  const map = new Map();
+  (variants || []).forEach(v => {
+    (v?.sizes || []).forEach(s => {
+      const size = String(s?.size ?? '').trim();
+      if (!size) return;
+      if (!map.has(size)) { map.set(size, []); order.push(size); }
+      map.get(size).push({
+        key: makeKey(),
+        color: String(v?.color ?? '').trim(),
+        price: s?.price === undefined || s?.price === null ? '' : String(s.price),
+        imageUrl: v?.imageUrl || '',
+      });
+    });
+  });
+  return order.map(size => ({ key: makeKey(), size, colors: map.get(size) }));
+};
+
+// Convert size-first editor groups back into colour-first variants for storage/website
+const variantsFromGroups = (groups = []) => {
+  const order = [];
+  const byColor = new Map();
+  (groups || []).forEach(g => {
+    const size = String(g?.size ?? '').trim();
+    if (!size) return;
+    (g?.colors || []).forEach(c => {
+      const color = String(c?.color ?? '').trim();
+      if (!color) return;
+      if (!byColor.has(color)) {
+        byColor.set(color, { key: makeKey(), color, imageUrl: c?.imageUrl || '', sizes: [] });
+        order.push(color);
+      }
+      const v = byColor.get(color);
+      if (c?.imageUrl && !v.imageUrl) v.imageUrl = c.imageUrl;
+      v.sizes.push({ key: makeKey(), size, price: c?.price ?? '' });
+    });
+  });
+  return order.map(color => byColor.get(color));
 };
 
 export const buildVariantsFromProduct = (product = {}) => {
@@ -74,39 +116,55 @@ export const summarizeVariants = (variants = []) => {
 };
 
 export default function VariantEditor({ value = [], onChange }) {
-  const update = (next) => onChange(next);
+  const [groups, setGroups] = useState(() => groupsFromVariants(value));
+  const emittedRef = useRef(value);
 
-  const addColor = () => {
-    update([...value, { key: makeKey(), color: '', imageUrl: '', sizes: [] }]);
+  // Re-sync only when parent replaces value externally (e.g. loading Edit Product)
+  useEffect(() => {
+    if (value !== emittedRef.current) {
+      emittedRef.current = value;
+      setGroups(groupsFromVariants(value));
+    }
+  }, [value]);
+
+  const commit = (next) => {
+    setGroups(next);
+    const out = variantsFromGroups(next);
+    emittedRef.current = out;
+    onChange(out);
   };
 
-  const removeColor = (key) => {
-    update(value.filter(v => v.key !== key));
+  const addSize = () => {
+    commit([...groups, { key: makeKey(), size: '', colors: [] }]);
   };
 
-  const setColor = (key, text) => {
-    update(value.map(v => v.key === key ? { ...v, color: text } : v));
+  const removeSize = (key) => {
+    commit(groups.filter(g => g.key !== key));
   };
 
-  const addSizeRow = (colorKey) => {
-    update(value.map(v => v.key === colorKey
-      ? { ...v, sizes: [...v.sizes, { key: makeKey(), size: '', price: '' }] }
-      : v));
+  const setSizeName = (key, text) => {
+    commit(groups.map(g => g.key === key ? { ...g, size: text } : g));
   };
 
-  const removeSizeRow = (colorKey, rowKey) => {
-    update(value.map(v => v.key === colorKey
-      ? { ...v, sizes: v.sizes.filter(s => s.key !== rowKey) }
-      : v));
+  const addColorRow = (groupKey) => {
+    commit(groups.map(g => g.key === groupKey
+      ? { ...g, colors: [...g.colors, { key: makeKey(), color: '', price: '', imageUrl: '' }] }
+      : g));
   };
 
-  const setSizeField = (colorKey, rowKey, field, text) => {
-    update(value.map(v => v.key === colorKey
-      ? { ...v, sizes: v.sizes.map(s => s.key === rowKey ? { ...s, [field]: text } : s) }
-      : v));
+  const removeColorRow = (groupKey, rowKey) => {
+    commit(groups.map(g => g.key === groupKey
+      ? { ...g, colors: g.colors.filter(c => c.key !== rowKey) }
+      : g));
   };
 
-  const pickColorImage = async (colorKey) => {
+  const setColorField = (groupKey, rowKey, field, text) => {
+    commit(groups.map(g => g.key === groupKey
+      ? { ...g, colors: g.colors.map(c => c.key === rowKey ? { ...c, [field]: text } : c) }
+      : g));
+  };
+
+  const pickColorPhoto = async (groupKey, rowKey) => {
     if (Platform.OS !== 'web') {
       showAlert('Not supported', 'Image upload from device is currently supported on web.');
       return;
@@ -120,7 +178,7 @@ export default function VariantEditor({ value = [], onChange }) {
         if (!file) return;
         try {
           const url = await uploadWebsiteImage(file);
-          update(value.map(v => v.key === colorKey ? { ...v, imageUrl: url } : v));
+          setColorField(groupKey, rowKey, 'imageUrl', url);
           showAlert('Success', 'Colour photo uploaded.');
         } catch (err) {
           showAlert('Upload failed', err.message || 'Could not upload image');
@@ -136,64 +194,65 @@ export default function VariantEditor({ value = [], onChange }) {
 
   return (
     <View style={styles.wrap}>
-      <Text style={styles.title}>Colour & Size / Price Variants *</Text>
-      <Text style={styles.hint}>Add each colour, then tap "+ Add Size & Price" to set sizes and their prices. Colours and prices can be different for each variant.</Text>
+      <Text style={styles.title}>Size & Colour / Price Variants *</Text>
+      <Text style={styles.hint}>Add each size first, then tap "+ Add Colour & Price" to set its colours and prices. Prices can be different for each size and colour.</Text>
 
-      {value.map((v, vi) => (
-        <View key={v.key} style={styles.colorCard}>
-          <View style={styles.colorHeader}>
-            <Text style={styles.colorTitle}>Colour {vi + 1}</Text>
-            <TouchableOpacity onPress={() => removeColor(v.key)}>
-              <Text style={styles.removeLink}>Remove colour</Text>
+      {groups.map((g, gi) => (
+        <View key={g.key} style={styles.groupCard}>
+          <View style={styles.groupHeader}>
+            <Text style={styles.groupTitle}>Size {gi + 1}</Text>
+            <TouchableOpacity onPress={() => removeSize(g.key)}>
+              <Text style={styles.removeLink}>Remove size</Text>
             </TouchableOpacity>
           </View>
 
           <TextInput
             style={styles.input}
-            placeholder="Colour name (e.g., CHOC-BROWN)"
+            placeholder="Size name (e.g., S, M, L, XL)"
             placeholderTextColor="#a8909b"
-            value={v.color}
-            onChangeText={(text) => setColor(v.key, text)}
+            value={g.size}
+            onChangeText={(text) => setSizeName(g.key, text)}
           />
 
-          <TouchableOpacity style={styles.photoBtn} onPress={() => pickColorImage(v.key)}>
-            <Text style={styles.photoBtnText}>{v.imageUrl ? '↻ Change Colour Photo' : '+ Add Colour Photo (optional)'}</Text>
-          </TouchableOpacity>
-          {!!v.imageUrl && (
-            <Image source={{ uri: v.imageUrl }} style={styles.colorThumb} />
-          )}
-
-          {v.sizes.map((s) => (
-            <View key={s.key} style={styles.row}>
-              <TextInput
-                style={[styles.input, styles.sizeInput]}
-                placeholder="Size (S, M, L...)"
-                placeholderTextColor="#a8909b"
-                value={s.size}
-                onChangeText={(text) => setSizeField(v.key, s.key, 'size', text)}
-              />
-              <TextInput
-                style={[styles.input, styles.priceInput]}
-                placeholder="Price ₹"
-                placeholderTextColor="#a8909b"
-                value={s.price}
-                onChangeText={(text) => setSizeField(v.key, s.key, 'price', text)}
-                keyboardType="numeric"
-              />
-              <TouchableOpacity style={styles.removeRowBtn} onPress={() => removeSizeRow(v.key, s.key)}>
-                <Text style={styles.removeRowText}>✕</Text>
+          {g.colors.map((c) => (
+            <View key={c.key} style={styles.colorBlock}>
+              <View style={styles.row}>
+                <TextInput
+                  style={[styles.input, styles.colorInput]}
+                  placeholder="Colour (e.g., CHOCOLATE)"
+                  placeholderTextColor="#a8909b"
+                  value={c.color}
+                  onChangeText={(text) => setColorField(g.key, c.key, 'color', text)}
+                />
+                <TextInput
+                  style={[styles.input, styles.priceInput]}
+                  placeholder="Price ₹"
+                  placeholderTextColor="#a8909b"
+                  value={c.price}
+                  onChangeText={(text) => setColorField(g.key, c.key, 'price', text)}
+                  keyboardType="numeric"
+                />
+                <TouchableOpacity style={styles.removeRowBtn} onPress={() => removeColorRow(g.key, c.key)}>
+                  <Text style={styles.removeRowText}>✕</Text>
+                </TouchableOpacity>
+              </View>
+              <TouchableOpacity style={styles.photoBtn} onPress={() => pickColorPhoto(g.key, c.key)}>
+                <Text style={styles.photoBtnText}>{c.imageUrl ? '↻ Change Colour Photo' : '+ Add Colour Photo (optional)'}</Text>
               </TouchableOpacity>
+              {!!c.imageUrl && (
+                <Image source={{ uri: c.imageUrl }} style={styles.colorThumb} />
+              )}
             </View>
           ))}
 
-          <TouchableOpacity style={styles.addRowBtn} onPress={() => addSizeRow(v.key)}>
-            <Text style={styles.addRowBtnText}>+ Add Size & Price</Text>
+          <TouchableOpacity style={styles.addRowBtn} onPress={() => addColorRow(g.key)}>
+            <Text style={styles.addRowBtnText}>+ Add Colour & Price</Text>
           </TouchableOpacity>
         </View>
       ))}
 
-      <TouchableOpacity style={styles.addColorBtn} onPress={addColor}>
-        <Text style={styles.addColorBtnText}>+ Add Colour</Text>
+      <TouchableOpacity style={styles.addSizeBtn} onPress={addSize}>
+        <Text style={styles.addSizeBtnText}>+ Add Size</Text>
       </TouchableOpacity>
     </View>
   );
@@ -219,7 +278,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
     marginBottom: 12,
   },
-  colorCard: {
+  groupCard: {
     backgroundColor: '#FFF8FA',
     borderWidth: 1,
     borderColor: '#EADDE4',
@@ -227,13 +286,13 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: 12,
   },
-  colorHeader: {
+  groupHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: 8,
   },
-  colorTitle: {
+  groupTitle: {
     ...typography.headerSmall,
     fontSize: 14,
     color: colors.darkChocolate,
@@ -253,35 +312,18 @@ const styles = StyleSheet.create({
     color: colors.darkChocolate,
     marginBottom: 8,
   },
-  photoBtn: {
-    backgroundColor: '#F7EDF2',
-    borderWidth: 1,
-    borderColor: '#EADDE4',
-    borderRadius: 8,
-    paddingVertical: 9,
-    paddingHorizontal: 12,
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  photoBtnText: {
-    color: colors.sakura,
-    fontWeight: '700',
-    fontSize: 13,
-  },
-  colorThumb: {
-    width: 76,
-    height: 76,
-    borderRadius: 8,
-    marginBottom: 10,
-    backgroundColor: '#f3e8ee',
+  colorBlock: {
+    borderTopWidth: 1,
+    borderTopColor: '#F0E2E9',
+    paddingTop: 8,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
-  sizeInput: {
-    flex: 1,
+  colorInput: {
+    flex: 1.4,
   },
   priceInput: {
     flex: 1,
@@ -294,6 +336,28 @@ const styles = StyleSheet.create({
     color: '#b23a5a',
     fontSize: 15,
     fontWeight: '700',
+  },
+  photoBtn: {
+    backgroundColor: '#F7EDF2',
+    borderWidth: 1,
+    borderColor: '#EADDE4',
+    borderRadius: 8,
+    paddingVertical: 7,
+    paddingHorizontal: 10,
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  photoBtnText: {
+    color: colors.sakura,
+    fontWeight: '700',
+    fontSize: 12,
+  },
+  colorThumb: {
+    width: 64,
+    height: 64,
+    borderRadius: 8,
+    marginBottom: 8,
+    backgroundColor: '#f3e8ee',
   },
   addRowBtn: {
     backgroundColor: '#FFF4F7',
@@ -309,13 +373,13 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontSize: 13,
   },
-  addColorBtn: {
+  addSizeBtn: {
     backgroundColor: colors.sakura,
     borderRadius: 8,
     paddingVertical: 12,
     alignItems: 'center',
   },
-  addColorBtnText: {
+  addSizeBtnText: {
     color: colors.white,
     fontWeight: '700',
     fontSize: 14,
